@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getExistingGuestId, getSessionUser } from "@/lib/auth";
 import { generateShareCode } from "@/lib/format";
-import { workerFetch, WorkerError } from "@/lib/worker-client";
-import { mapBuildRow } from "../route";
+import { mapD1BuildRow, workerFetch, WorkerError, type D1BuildRow } from "@/lib/worker-client";
 
 export async function POST(
   req: NextRequest,
@@ -19,7 +18,7 @@ export async function POST(
       return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
     }
 
-    const res = await workerFetch<{ build: Parameters<typeof mapBuildRow>[0] }>(
+    const res = await workerFetch<{ build: D1BuildRow }>(
       `/builds/${encodeURIComponent(id)}`,
       {
         method: "POST",
@@ -31,7 +30,7 @@ export async function POST(
         }),
       }
     );
-    return NextResponse.json({ build: mapBuildRow(res.build) }, { status: 201 });
+    return NextResponse.json({ build: mapD1BuildRow(res.build) }, { status: 201 });
   } catch (err) {
     if (err instanceof WorkerError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

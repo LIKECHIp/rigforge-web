@@ -110,3 +110,56 @@ export interface WorkerAiChatResponse {
   verifiedListings: LiveVerifiedListingDTO[];
   webSources: Array<{ title: string; url: string }>;
 }
+
+export interface D1BuildRow {
+  id: string;
+  user_id?: string | null;
+  guest_id?: string | null;
+  share_code: string;
+  name: string;
+  domain: string;
+  region: string;
+  mode: string;
+  items_json: string;
+  total_verified_local: number;
+  unverified_count: number;
+  currency: string;
+  estimated_wattage: number;
+  compatibility_json: string;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function mapD1BuildRow(b: D1BuildRow) {
+  let items: unknown[] = [];
+  let compatibility: Record<string, unknown> = {};
+  try {
+    items = JSON.parse(b.items_json || "[]");
+  } catch {
+    items = [];
+  }
+  try {
+    compatibility = JSON.parse(b.compatibility_json || "{}");
+  } catch {
+    compatibility = {};
+  }
+  return {
+    id: b.id,
+    shareCode: b.share_code,
+    name: b.name,
+    domain: b.domain,
+    region: b.region,
+    mode: b.mode,
+    items,
+    totalPriceLocal: b.total_verified_local,
+    totalVerifiedLocal: b.total_verified_local,
+    unverifiedCount: b.unverified_count ?? 0,
+    currency: b.currency,
+    estimatedWattage: b.estimated_wattage,
+    compatibility,
+    notes: b.notes ?? null,
+    createdAt: b.created_at,
+    updatedAt: b.updated_at,
+  };
+}
