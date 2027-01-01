@@ -1,0 +1,223 @@
+// RIGFORGE Prisma Schema
+// Default: SQLite for zero-config local execution.
+// Production (Supabase / PostgreSQL): 1-line switch -> change provider to "postgresql"
+// and use your Supabase PostgreSQL connection string in DATABASE_URL.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("USER")
+  region       String   @default("IN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  savedBuilds       SavedBuild[]
+  priceAlerts       PriceAlert[]
+  supportTickets    SupportTicket[]
+  procurementStates ProcurementState[]
+}
+
+model Product {
+  id                String   @id @default(cuid())
+  slug              String   @unique
+  name              String
+  brand             String
+  domain            String   // PC | LAPTOP | PHONE
+  category          String   // cpu | gpu | motherboard | ram | storage | psu | case | cooler | fan | monitor | keyboard | mouse | mousepad | headset | webcam | ups | thermal_paste | cable_rgb | laptop_* | phone_*
+  sku               String?
+  description       String
+  specsJson         String   // JSON object of rich specs
+  priceUsdNew       Float
+  priceUsdUsed      Float?
+  priceUsdRefurb    Float?
+  rating            Float    @default(4.6)
+  reviewCount       Int      @default(120)
+  stockStatus       String   @default("IN_STOCK") // IN_STOCK | LOW_STOCK | LIMITED
+  tdpWatts          Int      @default(0)
+  performanceScore  Int      @default(50) // 1..100 normalized within category/domain
+  tierRank          String   @default("midrange") // budget | entry | midrange | upper_mid | flagship
+  socket            String?
+  ramType           String?
+  formFactor        String?
+  gpuLengthMm       Int?
+  coolerHeightMm    Int?
+  maxGpuLengthMm    Int?
+  maxCoolerHeightMm Int?
+  wattage           Int?
+  releaseYear       Int      @default(2025)
+  isFeatured        Boolean  @default(false)
+  source            String   @default("curated") // curated | docyx
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  listings    StoreListing[]
+  priceAlerts PriceAlert[]
+
+  @@index([domain, category])
+  @@index([domain, isFeatured])
+  @@index([brand])
+  @@index([socket])
+  @@index([ramType])
+  @@index([formFactor])
+}
+
+model DatasetPart {
+  id          Int     @id @default(autoincrement())
+  externalKey String  @unique
+  name        String
+  brand       String
+  category    String  // mapped RIGFORGE category
+  sourceFile  String  // e.g. video-card.json
+  priceUsd    Float?
+  specsJson   String
+  searchText  String
+  socket      String?
+  ramType     String?
+  formFactor  String?
+  wattage     Int?
+
+  @@index([category])
+  @@index([brand])
+  @@index([searchText])
+}
+
+model StoreListing {
+  id                 String   @id @default(cuid())
+  productId          String
+  region             String   // IN | US | GB | EU | AE | GLOBAL
+  storeKey           String
+  storeName          String
+  storeType          String   // NEW | USED
+  condition          String   // NEW | USED | REFURBISHED
+  priceLocal         Float
+  currency           String   // INR | USD | GBP | EUR | AED
+  shippingCost       Float    @default(0)
+  deliveryDaysMin    Int      @default(2)
+  deliveryDaysMax    Int      @default(5)
+  deliveryLabel      String
+  paymentMethodsJson String   // JSON array of payment badges
+  url                String
+  inStock            Boolean  @default(true)
+  sellerRating       Float    @default(4.6)
+  isLive             Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
+  expiresAt          DateTime
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, region])
+  @@index([region, condition])
+  @@index([storeKey])
+}
+
+model PriceCache {
+  id          String   @id @default(cuid())
+  queryKey    String   @unique
+  region      String
+  domain      String
+  payloadJson String
+  source      String   // SERPAPI | CRAWL4AI | FALLBACK
+  fetchedAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
+
+model SavedBuild {
+  id                String   @id @default(cuid())
+  userId            String?
+  guestId           String?
+  shareCode         String   @unique
+  name              String
+  domain            String   @default("PC")
+  region            String   @default("IN")
+  mode              String   @default("hybrid") // new | used | hybrid
+  itemsJson         String
+  totalPriceLocal   Float
+  currency          String
+  estimatedWattage  Int      @default(0)
+  compatibilityJson String
+  notes             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([guestId])
+  @@index([domain])
+}
+
+model ProcurementState {
+  id            String   @id @default(cuid())
+  ownerKey      String   @unique // user:<id> | guest:<id>
+  userId        String?
+  guestId       String?
+  cartJson      String   @default("[]")
+  checklistJson String   @default("{}")
+  updatedAt     DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([guestId])
+}
+
+model PriceAlert {
+  id           String   @id @default(cuid())
+  userId       String?
+  guestId      String?
+  productId    String?
+  productName  String
+  domain       String
+  region       String
+  currency     String
+  targetPrice  Float
+  currentPrice Float
+  condition    String   @default("ANY") // ANY | NEW | USED | REFURBISHED
+  email        String
+  status       String   @default("ACTIVE") // ACTIVE | TRIGGERED | PAUSED
+  createdAt    DateTime @default(now())
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([guestId])
+  @@index([status])
+}
+
+model SupportTicket {
+  id           String   @id @default(cuid())
+  ticketId     String   @unique
+  userId       String?
+  guestId      String?
+  name         String
+  email        String
+  category     String
+  region       String   @default("IN")
+  orderOrStore String?
+  subject      String
+  message      String
+  status       String   @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([guestId])
+  @@index([ticketId])
+}

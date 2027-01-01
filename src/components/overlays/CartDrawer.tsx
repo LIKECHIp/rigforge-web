@@ -1,0 +1,193 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, ExternalLink } from "lucide-react";
+import { useRigforgeStore } from "@/lib/store";
+import { conditionMeta, domainMeta, formatMoney } from "@/lib/format";
+import type { CartItem } from "@/lib/types";
+
+export function CartDrawer() {
+  const open = useRigforgeStore((s) => s.cartDrawerOpen);
+  const setOpen = useRigforgeStore((s) => s.setCartDrawerOpen);
+  const cart = useRigforgeStore((s) => s.cart);
+  const updateQty = useRigforgeStore((s) => s.updateCartQty);
+  const remove = useRigforgeStore((s) => s.removeFromCart);
+  const clearCart = useRigforgeStore((s) => s.clearCart);
+
+  if (!open) return null;
+
+  // Group preview by store
+  const byStore = new Map<string, CartItem[]>();
+  for (const item of cart) {
+    const list = byStore.get(item.storeName) ?? [];
+    list.push(item);
+    byStore.set(item.storeName, list);
+  }
+  const currency = cart[0]?.currency ?? "INR";
+  const subtotal = cart.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+  const shipping = Array.from(byStore.values()).reduce(
+    (acc, items) => acc + Math.max(...items.map((x) => x.shippingCost), 0),
+    0
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      onClick={() => setOpen(false)}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Unified Multi-Store Cart"
+    >
+      <div
+        className="flex h-full w-full max-w-md flex-col border-l border-white/[0.1] bg-[#090D16]/96 shadow-2xl backdrop-blur-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <ShoppingBag className="h-5 w-5 text-cyan-300" />
+            <div>
+              <h2 className="font-display text-base font-semibold text-white">Unified Cart</h2>
+              <p className="text-[11px] text-slate-400">
+                {cart.length} line{cart.length === 1 ? "" : "s"} across {byStore.size} store{byStore.size === 1 ? "" : "s"} · All categories
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-white/[0.06] hover:text-white cursor-pointer"
+            aria-label="Close cart"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+          {cart.length === 0 ? (
+            <div className="rounded-2xl glass-subtle p-8 text-center space-y-3">
+              <ShoppingBag className="mx-auto h-10 w-10 text-slate-600" />
+              <div className="text-sm font-medium text-slate-200">Your Unified Cart is empty</div>
+              <p className="text-xs text-slate-400">
+                Combine New/Used PC parts, Laptops, and Mobile Phones from multiple stores into one clean procurement plan.
+              </p>
+              <div className="flex flex-wrap justify-center gap-2 pt-2">
+                <Link href="/builder" onClick={() => setOpen(false)} className="rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-3 py-1.5 text-xs text-cyan-200">
+                  PC Builder
+                </Link>
+                <Link href="/laptops" onClick={() => setOpen(false)} className="rounded-lg border border-amber-400/35 bg-amber-500/12 px-3 py-1.5 text-xs text-amber-200">
+                  Laptops
+                </Link>
+                <Link href="/phones" onClick={() => setOpen(false)} className="rounded-lg border border-emerald-400/35 bg-emerald-500/12 px-3 py-1.5 text-xs text-emerald-200">
+                  Phones
+                </Link>
+              </div>
+            </div>
+          ) : (
+            cart.map((item) => {
+              const cond = conditionMeta(item.condition);
+              const dm = domainMeta(item.domain);
+              return (
+                <div key={item.id} className="rounded-xl glass-subtle p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                        <span
+                          className="rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#07090F]"
+                          style={{ backgroundColor: dm.accent }}
+                        >
+                          {dm.short}
+                        </span>
+                        <span className={`rounded-full border px-1.5 py-0.5 font-mono text-[9px] ${cond.className}`}>
+                          {cond.short}
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-400">{item.storeName}</span>
+                      </div>
+                      <div className="text-sm font-medium text-white leading-snug">{item.name}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => remove(item.id)}
+                      className="text-slate-500 hover:text-rose-400 p-1 cursor-pointer"
+                      aria-label={`Remove ${item.name}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-black/30 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => updateQty(item.id, item.quantity - 1)}
+                        className="p-1 text-slate-300 hover:text-white cursor-pointer"
+                        aria-label="Decrease quantity"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <span className="w-6 text-center font-mono text-xs text-white">{item.quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => updateQty(item.id, item.quantity + 1)}
+                        className="p-1 text-slate-300 hover:text-white cursor-pointer"
+                        aria-label="Increase quantity"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] font-mono text-cyan-300 hover:underline flex items-center gap-1"
+                      >
+                        Store <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                      <span className="font-mono text-sm font-semibold text-white">
+                        {formatMoney(item.unitPrice * item.quantity, item.currency)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {cart.length > 0 && (
+          <div className="border-t border-white/[0.08] bg-[#07090F]/90 p-5 space-y-3">
+            <div className="space-y-1 text-xs">
+              <div className="flex justify-between text-slate-400">
+                <span>Subtotal</span>
+                <span className="font-mono text-slate-200">{formatMoney(subtotal, currency)}</span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Est. Store Shipping</span>
+                <span className="font-mono text-slate-200">{shipping === 0 ? "Free" : formatMoney(shipping, currency)}</span>
+              </div>
+              <div className="flex justify-between pt-2 border-t border-white/[0.08] text-sm font-semibold text-white">
+                <span>Estimated Total</span>
+                <span className="font-mono text-cyan-300">{formatMoney(subtotal + shipping, currency)}</span>
+              </div>
+            </div>
+            <Link
+              href="/checkout-planner"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-xs font-bold text-[#07090F] shadow-[0_0_24px_rgba(0,229,255,0.28)] transition hover:bg-cyan-300"
+            >
+              Open Smart Checkout Planner <ArrowRight className="h-4 w-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={clearCart}
+              className="w-full text-center text-[11px] text-slate-500 hover:text-rose-400 transition cursor-pointer"
+            >
+              Clear Unified Cart
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
