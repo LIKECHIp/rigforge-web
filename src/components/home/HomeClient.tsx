@@ -323,7 +323,7 @@ export function HomeClient({ counts }: HomeClientProps) {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="mono-eyebrow text-cyan-300">
-                  {currentChapter.index} // {currentChapter.eyebrow}
+                  {`${currentChapter.index} // ${currentChapter.eyebrow}`}
                 </span>
                 <div className="flex items-center gap-1.5">
                   {STORY_CHAPTERS.map((ch, idx) => (
