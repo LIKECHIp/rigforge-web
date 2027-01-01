@@ -78,12 +78,25 @@ export function HomeClient({ counts }: HomeClientProps) {
   const progressBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
+    setFeatured([]);
     setLoading(true);
-    fetch(`/api/products?domain=${activeDomain}&region=${region}&featured=1&limit=8`)
+    fetch(`/api/products?domain=${activeDomain}&region=${region}&featured=1&limit=8`, {
+      signal: controller.signal,
+    })
       .then((r) => r.json())
-      .then((d) => setFeatured(d.products ?? []))
-      .catch(() => setFeatured([]))
-      .finally(() => setLoading(false));
+      .then((d) => {
+        if (!controller.signal.aborted && d.domain === activeDomain) {
+          setFeatured(d.products ?? []);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFeatured([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [activeDomain, region]);
 
   // Passive rAF scroll choreography for pinned cinematic runway (zero overflow:hidden ancestors)

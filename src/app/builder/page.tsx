@@ -398,12 +398,18 @@ function BuilderInner() {
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-display text-sm font-semibold text-white">{disp.product.name}</span>
-                  <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] ${conditionMeta(disp.listing.condition).className}`}>
-                    {conditionMeta(disp.listing.condition).label}
-                  </span>
+                  {disp.listing.verified ? (
+                    <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] ${conditionMeta(disp.listing.condition).className}`}>
+                      LIVE · {conditionMeta(disp.listing.condition).short}
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-white/[0.14] bg-white/[0.05] px-2 py-0.5 font-mono text-[9px] text-slate-300">
+                      Ref. Spec · Unverified
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                  <span>{disp.listing.storeName}</span>
+                  <span>{disp.listing.verified ? disp.listing.storeName : `Search: ${disp.listing.storeName}`}</span>
                   {disp.product.socket && <span className="font-mono text-slate-300">{disp.product.socket}</span>}
                   {disp.product.ramType && <span className="font-mono text-slate-300">{disp.product.ramType}</span>}
                   {disp.product.formFactor && <span className="font-mono text-slate-300">{disp.product.formFactor}</span>}

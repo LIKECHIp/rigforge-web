@@ -72,9 +72,9 @@ function titleMatchesQuery(title, query, domain) {
     if (digits.length >= 4 && !t.includes(digits)) return false;
   }
 
-  // If user is searching for a PC GPU component (e.g. "RTX 3060 12GB"), exclude whole laptops/desktops
-  if (domain === "PC" && /\b(rtx|rx|gtx)\s*\d{3,4}/i.test(q) && !q.includes("laptop") && !q.includes("pc")) {
-    if (/\b(laptop|notebook|desktop pc|prebuilt|workstation)\b/i.test(t) && !/graphics card|gpu/i.test(t)) {
+  // Exclude full prebuilt desktops/laptops/mini-towers when searching for PC components
+  if (domain === "PC" && !/\b(desktop|prebuilt|laptop|notebook|tower|system|rig|pc build)\b/i.test(q)) {
+    if (/\b(desktop|mini[- ]?tower|laptop|notebook|prebuilt|pre[- ]?built|all[- ]?in[- ]?one|workstation|gaming pc|assembled pc|full pc|victus|legion|loq|zephyrus)\b/i.test(t)) {
       return false;
     }
   }
@@ -366,7 +366,7 @@ async function runLiveSearch(env, { query, region = "IN", domain = "PC", product
 }
 
 /** Extract concrete hardware search terms from free-form chat using Workers AI (or fast fallback regex) */
-function extractHardwareQueries(message, domain) {
+function extractHardwareQueries(message, domain, hasHistory = false) {
   const queries = [];
   const matches = message.match(/\b(?:rtx|gtx|rx)\s*\d{3,4}(?:\s*(?:ti|super|xt))?(?:\s*\d+gb)?\b|\b(?:ryzen\s*[3579]\s*\d{4}[a-z0-9]*|i[3579][-\s]?\d{4,5}[a-z]{0,2}|core\s+ultra\s+\d\s+\d{3}[a-z]?)\b|\b(?:iphone\s*\d{2}(?:\s*pro)?(?:\s*max)?|galaxy\s*s\d{2}(?:\s*ultra|\s*fe)?|pixel\s*\d[a-z]?(?:\s*pro)?|oneplus\s*\d{2}[r]?|vivo\s*x\d{3}(?:\s*pro)?|iqoo\s*\d{2}|nothing\s*phone\s*\(?[a-z0-9]+\)?(?:\s*pro)?|poco\s*[xfm]\d(?:\s*pro)?|macbook\s*(?:air|pro)(?:\s*m\d)?|legion\s*\d[i]?|zephyrus\s*g\d{2}|victus\s*\d{2}|loq\s*\d{2})\b/gi);
   if (matches) {
@@ -376,6 +376,10 @@ function extractHardwareQueries(message, domain) {
         queries.push(clean);
       }
     }
+  }
+  if (queries.length === 0 && hasHistory) {
+    // Follow-up turn referencing previous hardware — do NOT pull random unrelated fallback parts
+    return [];
   }
   if (queries.length === 0) {
     // Smart domain starter queries based on budget/purpose
@@ -433,7 +437,7 @@ async function handleAiChat(req, env) {
   }
 
   // 2. Run REAL live store verification BEFORE the AI answers!
-  const searchQueries = extractHardwareQueries(message, domain);
+  const searchQueries = extractHardwareQueries(message, domain, history.length > 0);
   const searchResults = await Promise.all(
     searchQueries.map((q) =>
       runLiveSearch(env, {

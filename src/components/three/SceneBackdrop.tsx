@@ -34,7 +34,7 @@ function LiteBackdrop({ domain }: { domain: Domain }) {
         : "rgba(16, 185, 129, 0.16)";
   return (
     <div
-      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-[#07090F] bg-command-grid"
+      className="fixed inset-0 z-0 overflow-hidden pointer-events-none bg-[#07090F] bg-command-grid"
       data-scene-backdrop
     >
       <div
@@ -79,7 +79,7 @@ export function SceneBackdrop() {
   }
 
   return (
-    <div className="fixed inset-0 -z-10 pointer-events-none" data-scene-backdrop>
+    <div className="fixed inset-0 z-0 pointer-events-none" data-scene-backdrop>
       <SceneErrorBoundary fallback={<LiteBackdrop domain={activeDomain} />}>
         <RigforgeScene domain={activeDomain} reducedMotion={reducedMotion} />
       </SceneErrorBoundary>
@@ -88,7 +88,7 @@ export function SceneBackdrop() {
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(circle at 75% 40%, rgba(7,9,15,0.08) 0%, rgba(7,9,15,0.68) 56%, rgba(7,9,15,0.92) 100%)",
+            "radial-gradient(circle at 75% 42%, rgba(6,8,14,0.0) 0%, rgba(6,8,14,0.52) 55%, rgba(6,8,14,0.88) 100%)",
         }}
       />
     </div>

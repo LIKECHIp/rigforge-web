@@ -84,9 +84,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="grain-overlay" aria-hidden="true" />
       <Navbar />
 
-      <main className="flex-1 w-full pb-14">{children}</main>
+      <main className="relative z-10 flex-1 w-full pb-24">{children}</main>
 
-      <footer className="mt-16 border-t border-white/[0.07] bg-[#07090F]/80 backdrop-blur-md no-print">
+      <footer className="relative z-10 mt-16 border-t border-white/[0.07] bg-[#07090F]/85 backdrop-blur-md no-print">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-10">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs">
             <div className="space-y-3">
@@ -165,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           role="status"
           aria-live="polite"
           className={cn(
-            "fixed bottom-5 left-5 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl backdrop-blur-xl no-print",
+            "fixed bottom-20 left-4 sm:bottom-5 sm:left-5 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl backdrop-blur-xl no-print",
             toast.tone === "emerald" && "border-emerald-400/40 bg-emerald-950/85 text-emerald-100",
             toast.tone === "amber" && "border-amber-400/40 bg-amber-950/85 text-amber-100",
             toast.tone === "rose" && "border-rose-400/40 bg-rose-950/85 text-rose-100",

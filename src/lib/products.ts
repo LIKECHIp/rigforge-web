@@ -78,6 +78,8 @@ function matchVerifiedListingsToProduct(
   const wantsXt = /\bxt\b/.test(pLower);
   const wantsX3d = /\bx3d\b/.test(pLower);
   const wants12gb = /\b12\s?gb\b/.test(pLower);
+  const isComponent = ["cpu", "gpu", "motherboard", "ram", "storage", "psu", "cooler", "case"].includes(product.category);
+  const isSystemTitle = /\b(desktop|mini[- ]?tower|tower|laptop|notebook|prebuilt|pre[- ]?built|all[- ]?in[- ]?one|workstation|gaming pc|assembled pc|full pc|victus|legion|loq|zephyrus)\b/i;
 
   const matched = allVerified.filter((vl) => {
     if (vl.productId && vl.productId === product.id) return true;
@@ -86,15 +88,33 @@ function matchVerifiedListingsToProduct(
     // Strong model-digit match required when product has 4+ digit model numbers
     if (modelDigits.length > 0 && !modelDigits.every((d) => t.includes(d))) return false;
 
-    // Avoid mixing base GPU with Ti / Super / XT / X3D variants or desktops
+    // Never match full prebuilt desktops/laptops/mini-towers as standalone PC components!
+    if (isComponent && product.category !== "case" && isSystemTitle.test(t)) return false;
+
+    // Avoid mixing base GPU with Ti / Super / XT / 8GB variants
     if (product.category === "gpu") {
-      if (/\b(laptop|notebook|desktop pc|prebuilt|workstation)\b/i.test(t) && !/graphics card|gpu/i.test(t)) return false;
       if (!wantsTi && /\bti\b/.test(t)) return false;
       if (!wantsSuper && /\bsuper\b/.test(t)) return false;
       if (!wantsXt && /\bxt\b/.test(t)) return false;
       if (wants12gb && /\b8\s?gb\b/.test(t) && !/\b12\s?gb\b/.test(t)) return false;
     }
-    if (product.category === "cpu" && !wantsX3d && /\bx3d\b/.test(t)) return false;
+
+    // Avoid mixing CPU variants (e.g. Ryzen 5 5600 vs 5600G / 5600X / 5600GT / 5600X3D)
+    if (product.category === "cpu") {
+      if (!wantsX3d && /\bx3d\b/.test(t)) return false;
+      for (const d of modelDigits) {
+        const wantG = new RegExp(`\\b${d}g(?:t)?\\b`).test(pLower);
+        const wantX = new RegExp(`\\b${d}x\\b`).test(pLower);
+        const wantF = new RegExp(`\\b${d}f\\b`).test(pLower);
+        const hasG = new RegExp(`\\b${d}g(?:t)?\\b`).test(t);
+        const hasX = new RegExp(`\\b${d}x\\b`).test(t);
+        const hasF = new RegExp(`\\b${d}f\\b`).test(t);
+        if (!wantG && hasG) return false;
+        if (!wantX && hasX) return false;
+        if (wantF && !hasF) return false;
+        if (!wantF && hasF) return false;
+      }
+    }
 
     if (modelDigits.length === 0) {
       if (words.length < 2) return false;
