@@ -21,17 +21,17 @@ export function AIDrawer() {
       aria-label="AI Tech Architect Drawer"
     >
       <div
-        className="flex h-full w-full max-w-2xl flex-col border-l border-white/[0.1] bg-[#090D16]/96 shadow-2xl backdrop-blur-2xl"
+        className="flex h-full w-full max-w-2xl flex-col border-l border-white/[0.1] bg-[#09090B] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4 bg-[#111113]">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-400/35 bg-amber-500/15 text-amber-300">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D4FF3A] text-[#09090B]">
               <Sparkles className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="font-display text-base font-bold text-white">AI Tech Architect</h2>
-              <p className="text-[11px] text-slate-400">Live store APIs · Workers AI · D1 chat memory</p>
+              <h2 className="font-display text-base font-bold text-[#F5F4F0]">AI Hardware Advisor</h2>
+              <p className="text-[11px] text-[#9A9A9E]">Live store APIs · Real photos · Workers AI</p>
             </div>
           </div>
           <div className="flex items-center gap-2">

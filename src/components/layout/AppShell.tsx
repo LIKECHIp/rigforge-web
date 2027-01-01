@@ -3,9 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CheckCircle2, AlertTriangle, Info, Sparkles, X } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import { useRigforgeStore } from "@/lib/store";
-import { SceneBackdrop } from "@/components/three/SceneBackdrop";
 import { Navbar } from "./Navbar";
 import { CommandPalette } from "@/components/overlays/CommandPalette";
 import { CartDrawer } from "@/components/overlays/CartDrawer";
@@ -22,7 +21,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const setRegionDetected = useRigforgeStore((s) => s.setRegionDetected);
   const setActiveDomain = useRigforgeStore((s) => s.setActiveDomain);
   const setCommandOpen = useRigforgeStore((s) => s.setCommandOpen);
-  const setAiDrawerOpen = useRigforgeStore((s) => s.setAiDrawerOpen);
   const setUser = useRigforgeStore((s) => s.setUser);
   const toast = useRigforgeStore((s) => s.toast);
   const clearToast = useRigforgeStore((s) => s.clearToast);
@@ -32,14 +30,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  // Sync activeDomain strictly with domain-specific routes
   useEffect(() => {
     if (pathname.startsWith("/laptops")) setActiveDomain("LAPTOP");
     else if (pathname.startsWith("/phones")) setActiveDomain("PHONE");
     else if (pathname.startsWith("/builder")) setActiveDomain("PC");
   }, [pathname, setActiveDomain]);
 
-  // Global Cmd/Ctrl + K shortcut
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -53,7 +49,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [setCommandOpen]);
 
-  // Hydrate auth session once
   useEffect(() => {
     fetch("/api/auth/me")
       .then((r) => (r.ok ? r.json() : null))
@@ -63,7 +58,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .catch(() => undefined);
   }, [setUser]);
 
-  // Auto-detect region on first visit (graceful fallback to IN)
   useEffect(() => {
     if (regionDetected) return;
     fetch("/api/region")
@@ -75,83 +69,60 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [regionDetected, setRegionDetected]);
 
   return (
-    <div className="relative min-h-screen flex flex-col">
-      <SceneBackdrop />
-      {/* Subtle architectural guide lines & film grain unifying 3D WebGL with UI */}
-      <div className="guide-rails hidden lg:block" aria-hidden="true">
-        <div className="guide-rails__inner" />
-      </div>
-      <div className="grain-overlay" aria-hidden="true" />
+    <div className="min-h-screen flex flex-col bg-[#09090B] text-[#F5F4F0]">
       <Navbar />
+      <main className="flex-1 w-full">{children}</main>
 
-      <main className="relative z-10 flex-1 w-full pb-24">{children}</main>
-
-      <footer className="relative z-10 mt-16 border-t border-white/[0.07] bg-[#07090F]/85 backdrop-blur-md no-print">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-10">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 text-xs">
-            <div className="space-y-3">
-              <div className="font-display text-lg font-bold tracking-[0.06em] text-white">
-                RIG<span className="text-cyan-300">FORGE</span>
+      <footer className="mt-20 border-t border-white/[0.08] bg-[#09090B] no-print">
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-8 py-14">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 text-xs">
+            <div className="md:col-span-5 space-y-4">
+              <div className="font-display text-2xl font-bold tracking-[-0.04em] text-[#F5F4F0]">
+                RIGFORGE<span className="text-[#D4FF3A]">®</span>
               </div>
-              <p className="text-slate-400 leading-relaxed max-w-xs">
-                Region-aware custom PC builder, multi-store New &amp; Used price aggregator, and isolated commerce hub for PCs, Laptops, and Mobile Phones.
+              <p className="text-[#9A9A9E] leading-relaxed max-w-sm">
+                Real-time PC compatibility workbench, live multi-store price &amp; photo aggregator, and AI hardware advisor backed by Cloudflare D1 &amp; Workers AI.
               </p>
-              <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-300/80">
-                66,778+ PC Parts Indexed · MIT Dataset
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#111113] px-3 py-1.5 font-mono text-[10px] text-[#9A9A9E]">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                ZERO SYNTHETIC PRICES · LIVE VERIFIED QUOTES
               </div>
             </div>
 
-            <div className="space-y-2">
-              <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-300">Domains</div>
-              <ul className="space-y-1.5 text-slate-400">
-                <li><Link href="/builder" className="hover:text-cyan-300 transition">Custom PC Builder &amp; Parts</Link></li>
-                <li><Link href="/laptops" className="hover:text-amber-300 transition">Laptops Catalog</Link></li>
-                <li><Link href="/phones" className="hover:text-emerald-300 transition">Mobile Phones Catalog</Link></li>
-                <li><Link href="/ai-advisor" className="hover:text-white transition">AI Tech Architect</Link></li>
+            <div className="md:col-span-2 space-y-2.5">
+              <div className="mono-label text-white">Hardware</div>
+              <ul className="space-y-2 text-[#9A9A9E]">
+                <li><Link href="/builder" className="hover:text-[#D4FF3A] transition">PC Builder</Link></li>
+                <li><Link href="/laptops" className="hover:text-[#D4FF3A] transition">Laptops</Link></li>
+                <li><Link href="/phones" className="hover:text-[#D4FF3A] transition">Mobile Phones</Link></li>
               </ul>
             </div>
 
-            <div className="space-y-2">
-              <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-300">Procurement</div>
-              <ul className="space-y-1.5 text-slate-400">
-                <li><Link href="/checkout-planner" className="hover:text-cyan-300 transition">Smart Checkout Planner</Link></li>
-                <li><Link href="/dashboard" className="hover:text-cyan-300 transition">Saved Builds &amp; Price Alerts</Link></li>
-                <li><Link href="/support" className="hover:text-cyan-300 transition">Used-Part Safety Checklist</Link></li>
-                <li><Link href="/support" className="hover:text-cyan-300 transition">Warranty &amp; Support Center</Link></li>
+            <div className="md:col-span-2 space-y-2.5">
+              <div className="mono-label text-white">Workspace</div>
+              <ul className="space-y-2 text-[#9A9A9E]">
+                <li><Link href="/ai-advisor" className="hover:text-[#D4FF3A] transition">AI Advisor</Link></li>
+                <li><Link href="/checkout-planner" className="hover:text-[#D4FF3A] transition">Checkout Plan</Link></li>
+                <li><Link href="/dashboard" className="hover:text-[#D4FF3A] transition">Saved Builds</Link></li>
+                <li><Link href="/support" className="hover:text-[#D4FF3A] transition">Support &amp; Guides</Link></li>
               </ul>
             </div>
 
-            <div className="space-y-2">
-              <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-300">Live Engine Status</div>
-              <p className="text-slate-400 leading-relaxed">
-                Powered by <span className="text-emerald-300 font-medium">Cloudflare D1</span> +{" "}
-                <span className="text-cyan-300 font-medium">Workers AI</span> + live public store APIs (zero fake prices). Optionally add{" "}
-                <code className="text-cyan-300 font-mono">GEMINI_API_KEY</code> or{" "}
-                <code className="text-cyan-300 font-mono">SERPAPI_KEY</code> to expand live search to Amazon, Flipkart &amp; global web.
+            <div className="md:col-span-3 space-y-2.5">
+              <div className="mono-label text-white">Live Data Sources</div>
+              <p className="text-[#9A9A9E] leading-relaxed">
+                EliteHubs, PrimeABGB &amp; GameLoot live APIs with exact product photos and URLs, plus 66,778 MIT-licensed specs from docyx/pc-part-dataset.
               </p>
             </div>
           </div>
-          <div className="mt-8 pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
-            <span>© {new Date().getFullYear()} RIGFORGE. Open hardware schema powered by docyx/pc-part-dataset (MIT).</span>
-            <span className="font-mono">Next.js · R3F WebGL · Cloudflare D1 &amp; Workers AI</span>
+
+          <div className="mt-12 pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#71717A] font-mono">
+            <span>© {mounted ? new Date().getFullYear() : 2027} RIGFORGE</span>
+            <span>NEXT.JS · CLOUDFLARE D1 · WORKERS AI</span>
           </div>
         </div>
       </footer>
 
-      {/* Floating AI Tech Architect quick launcher (hidden on Builder & AI Advisor so slot cards stay completely unobstructed) */}
-      {mounted && pathname !== "/ai-advisor" && pathname !== "/builder" && (
-        <button
-          type="button"
-          onClick={() => setAiDrawerOpen(true)}
-          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-30 flex items-center gap-2 rounded-full border border-cyan-400/45 bg-[#0C111C]/92 px-3.5 py-2.5 sm:px-4 sm:py-3 text-xs font-semibold text-white shadow-[0_12px_40px_rgba(0,0,0,0.6),0_0_24px_rgba(0,229,255,0.22)] backdrop-blur-xl transition hover:scale-[1.03] hover:border-cyan-300 cursor-pointer no-print"
-          aria-label="Open AI Tech Architect"
-        >
-          <Sparkles className="h-4 w-4 text-cyan-300" />
-          <span className="hidden sm:inline">Ask AI Architect</span>
-        </button>
-      )}
-
-      {/* Global Overlays */}
       <CommandPalette />
       <CartDrawer />
       <StoreCompareDrawer />
@@ -159,31 +130,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <SupportModal />
       <AuthModal />
 
-      {/* Toast Notification */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
           className={cn(
-            "fixed bottom-20 left-4 sm:bottom-5 sm:left-5 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl backdrop-blur-xl no-print",
-            toast.tone === "emerald" && "border-emerald-400/40 bg-emerald-950/85 text-emerald-100",
-            toast.tone === "amber" && "border-amber-400/40 bg-amber-950/85 text-amber-100",
-            toast.tone === "rose" && "border-rose-400/40 bg-rose-950/85 text-rose-100",
-            toast.tone === "cyan" && "border-cyan-400/40 bg-slate-950/90 text-cyan-100"
+            "fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-xs font-medium shadow-2xl no-print",
+            toast.tone === "emerald" && "border-emerald-500/40 bg-[#0C1912] text-emerald-200",
+            toast.tone === "amber" && "border-amber-500/40 bg-[#1B150A] text-amber-200",
+            toast.tone === "rose" && "border-rose-500/40 bg-[#1D0C0E] text-rose-200",
+            toast.tone === "cyan" && "border-[#D4FF3A]/40 bg-[#15170E] text-[#F5F4F0]"
           )}
         >
           {toast.tone === "emerald" ? (
-            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
           ) : toast.tone === "amber" || toast.tone === "rose" ? (
-            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           ) : (
-            <Info className="h-4 w-4 text-cyan-300 shrink-0" />
+            <Info className="h-3.5 w-3.5 text-[#D4FF3A] shrink-0" />
           )}
           <span>{toast.message}</span>
           <button
             type="button"
             onClick={clearToast}
-            className="ml-2 text-white/60 hover:text-white cursor-pointer"
+            className="ml-1 text-white/50 hover:text-white cursor-pointer"
             aria-label="Dismiss notification"
           >
             <X className="h-3.5 w-3.5" />

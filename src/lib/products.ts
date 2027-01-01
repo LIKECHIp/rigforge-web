@@ -155,6 +155,7 @@ function matchVerifiedListingsToProduct(
         deliveryLabel: storeMeta?.deliveryLabel ?? (vl.inStock ? "Live Store Dispatch" : "Currently Out of Stock"),
         paymentMethods: storeMeta?.paymentMethods ?? ["UPI", "CARD"],
         url: vl.exactUrl,
+        imageUrl: vl.imageUrl ?? null,
         inStock: vl.inStock,
         sellerRating: storeMeta?.sellerRating ?? 4.6,
         isLive: true,
@@ -241,6 +242,12 @@ export function mapProductToDTO(
     bestNewListing: bestNew,
     bestUsedListing: bestUsed,
     bestOverallListing: bestOverall,
+    primaryImageUrl:
+      bestOverall?.imageUrl ??
+      bestNew?.imageUrl ??
+      bestUsed?.imageUrl ??
+      verifiedListings.find((v) => v.imageUrl)?.imageUrl ??
+      null,
   };
 }
 

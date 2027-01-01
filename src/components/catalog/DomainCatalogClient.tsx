@@ -62,8 +62,8 @@ export function DomainCatalogClient({ domain, title, subtitle }: DomainCatalogCl
   const categories = domain === "LAPTOP" ? LAPTOP_CATEGORIES : PHONE_CATEGORIES;
   const regionCfg = getRegionConfig(region);
   const Icon = domain === "LAPTOP" ? Laptop : Smartphone;
-  const accentText = domain === "LAPTOP" ? "text-amber-300" : "text-emerald-300";
-  const accentBg = domain === "LAPTOP" ? "bg-amber-400/18 border-amber-400/40 text-amber-200" : "bg-emerald-400/18 border-emerald-400/40 text-emerald-200";
+  const accentText = "text-[#D4FF3A]";
+  const accentBg = "bg-[#D4FF3A] border-[#D4FF3A] text-[#09090B]";
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-8 space-y-6">
@@ -81,9 +81,9 @@ export function DomainCatalogClient({ domain, title, subtitle }: DomainCatalogCl
         <button
           type="button"
           onClick={() => setAiDrawerOpen(true)}
-          className="flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/12 px-4 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 cursor-pointer"
+          className="btn-volt px-5 py-2.5 text-xs cursor-pointer"
         >
-          <Sparkles className="h-4 w-4" /> Ask AI {domain === "LAPTOP" ? "Laptop" : "Phone"} Advisor
+          <Sparkles className="h-3.5 w-3.5" /> Ask AI {domain === "LAPTOP" ? "Laptop" : "Phone"} Advisor
         </button>
       </div>
 
@@ -179,25 +179,25 @@ export function DomainCatalogClient({ domain, title, subtitle }: DomainCatalogCl
 
       {/* Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <div key={i} className="h-80 rounded-2xl skeleton-shimmer" />
+            <div key={i} className="h-[420px] rounded-2xl skeleton-shimmer" />
           ))}
         </div>
       ) : products.length === 0 ? (
-        <div className="rounded-2xl glass-panel p-12 text-center space-y-3">
+        <div className="rounded-3xl bg-[#111113] border border-white/[0.08] p-12 text-center space-y-3">
           <div className="text-base font-semibold text-white">No matching {domain === "LAPTOP" ? "laptops" : "phones"} found</div>
-          <p className="text-xs text-slate-400">Try clearing your brand filter, raising the max budget, or resetting search.</p>
+          <p className="text-xs text-[#9A9A9E]">Try clearing your brand filter, raising the max budget, or resetting search.</p>
           <button
             type="button"
             onClick={() => { setCategory("all"); setSearch(""); setBrand("all"); setCondition("ALL"); setMaxPrice(""); }}
-            className="rounded-xl border border-cyan-400/35 bg-cyan-500/12 px-4 py-2 text-xs font-medium text-cyan-200 cursor-pointer"
+            className="btn-ghost px-4 py-2 text-xs cursor-pointer"
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {products.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}

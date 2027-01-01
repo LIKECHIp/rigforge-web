@@ -28,6 +28,7 @@ interface LiveApiQuote {
   priceLocal: number;
   currency: string;
   exactUrl: string;
+  imageUrl?: string | null;
   inStock: boolean;
   source: string;
   verifiedAt: string;
@@ -114,6 +115,7 @@ export function StoreCompareDrawer() {
           deliveryLabel: meta?.deliveryLabel ?? (vl.inStock ? "Live Store Dispatch" : "Out of Stock"),
           paymentMethods: meta?.paymentMethods ?? ["UPI", "CARD"],
           url: vl.exactUrl,
+          imageUrl: vl.imageUrl ?? null,
           inStock: vl.inStock,
           sellerRating: meta?.sellerRating ?? 4.6,
           isLive: true,

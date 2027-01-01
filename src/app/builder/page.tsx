@@ -7,10 +7,9 @@ import {
   AlertTriangle,
   XCircle,
   Zap,
-  Cpu,
   Plus,
   Trash2,
-  ShoppingCart,
+  ShoppingBag,
   Save,
   Sparkles,
   Search,
@@ -20,10 +19,13 @@ import {
   Store,
   RotateCcw,
   Share2,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { useRigforgeStore } from "@/lib/store";
 import { evaluateCompatibility, getSelectedSlotCount } from "@/lib/compatibility";
 import { categoryLabel, conditionMeta, formatMoney } from "@/lib/format";
+import { getCategoryFallbackImage, getProductDisplayImage } from "@/lib/media";
 import { getRegionConfig } from "@/lib/regions";
 import {
   PC_SLOTS,
@@ -74,11 +76,11 @@ function BuilderInner() {
   const [archiveMatches, setArchiveMatches] = useState<DatasetRow[]>([]);
   const [archiveLoading, setArchiveLoading] = useState(false);
 
+  const [peripheralsOpen, setPeripheralsOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [buildName, setBuildName] = useState("");
   const [buildNotes, setBuildNotes] = useState("");
   const [saving, setSaving] = useState(false);
-  const [peripheralsOpen, setPeripheralsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -98,7 +100,6 @@ function BuilderInner() {
       .finally(() => setLoadingCatalog(false));
   }, [region]);
 
-  // Load share link if present (?share=RG-XXXXXX)
   useEffect(() => {
     const share = searchParams.get("share");
     if (!share || catalog.length === 0) return;
@@ -112,11 +113,8 @@ function BuilderInner() {
           if (!it.slot || !it.productId) continue;
           const prod = byId.get(it.productId);
           if (!prod) continue;
-          const mode: SlotConditionMode =
-            it.condition === "USED" || it.condition === "REFURBISHED" ? "USED_ONLY" : "BEST_VALUE";
-          const listing =
-            (mode === "USED_ONLY" ? prod.bestUsedListing ?? prod.bestOverallListing : prod.bestOverallListing) ??
-            prod.searchLinks[0];
+          const mode: SlotConditionMode = it.condition === "USED" || it.condition === "REFURBISHED" ? "USED_ONLY" : "BEST_VALUE";
+          const listing = (mode === "USED_ONLY" ? prod.bestUsedListing ?? prod.bestOverallListing : prod.bestOverallListing) ?? prod.searchLinks[0];
           if (listing) next[it.slot] = { product: prod, conditionMode: mode, selectedListing: listing };
         }
         replaceBuild(next);
@@ -126,7 +124,6 @@ function BuilderInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, catalog.length]);
 
-  // Search 66,778+ archive parts when Archive tab is open
   useEffect(() => {
     if (!pickerSlot || pickerTab !== "archive") return;
     const t = window.setTimeout(() => {
@@ -145,7 +142,6 @@ function BuilderInner() {
   const compat = useMemo(() => evaluateCompatibility(mounted ? build : {}), [build, mounted]);
   const selectedCount = mounted ? getSelectedSlotCount(build) : 0;
 
-  // Refresh displayed verified prices cleanly when region changes — ZERO fabricated totals!
   const { verifiedTotal, unverifiedCount } = useMemo(() => {
     if (!mounted) return { verifiedTotal: 0, unverifiedCount: 0 };
     let vSum = 0;
@@ -162,15 +158,11 @@ function BuilderInner() {
         : entry.selectedListing.verified
           ? entry.selectedListing
           : null;
-      if (l && l.verified && l.priceLocal !== null) {
-        vSum += l.priceLocal;
-      } else {
-        unv += 1;
-      }
+      if (l && l.verified && l.priceLocal !== null) vSum += l.priceLocal;
+      else unv += 1;
     }
     return { verifiedTotal: vSum, unverifiedCount: unv };
   }, [build, catalog, mounted]);
-  const totalPrice = verifiedTotal;
 
   const getActiveEntryDisplay = (slot: PCSlotKey) => {
     const entry = build[slot];
@@ -190,9 +182,9 @@ function BuilderInner() {
     const bySlug = (slug: string) => catalog.find((p) => p.slug === slug);
     const map: Record<string, Array<[PCSlotKey, string, SlotConditionMode]>> = {
       budget_hybrid: [
-        ["cpu", "amd-ryzen-5-5600", "USED_ONLY"],
+        ["cpu", "amd-ryzen-5-5600", "BEST_VALUE"],
         ["motherboard", "msi-b550m-pro-vdh-wifi", "NEW_ONLY"],
-        ["gpu", "nvidia-rtx-3060-12gb", "USED_ONLY"],
+        ["gpu", "nvidia-rtx-3060-12gb", "BEST_VALUE"],
         ["ram", "corsair-vengeance-lpx-16gb-ddr4-3200", "NEW_ONLY"],
         ["storage", "wd-blue-sn580-1tb-nvme", "NEW_ONLY"],
         ["psu", "corsair-cx650-650w-bronze", "NEW_ONLY"],
@@ -220,28 +212,15 @@ function BuilderInner() {
         ["fan", "lian-li-uni-fan-sl-inf-3pack", "NEW_ONLY"],
       ],
     };
-
     const next: BuildState = {};
     for (const [slot, slug, mode] of map[preset]) {
       const p = bySlug(slug);
       if (!p) continue;
-      const listing =
-        (mode === "NEW_ONLY" ? p.bestNewListing : mode === "USED_ONLY" ? p.bestUsedListing : p.bestOverallListing) ??
-        p.bestOverallListing ??
-        p.searchLinks[0];
-      if (listing) {
-        next[slot] = { product: p, conditionMode: mode, selectedListing: listing };
-      }
+      const listing = (mode === "NEW_ONLY" ? p.bestNewListing : mode === "USED_ONLY" ? p.bestUsedListing : p.bestOverallListing) ?? p.bestOverallListing ?? p.searchLinks[0];
+      if (listing) next[slot] = { product: p, conditionMode: mode, selectedListing: listing };
     }
     replaceBuild(next);
-    showToast(
-      preset === "budget_hybrid"
-        ? "Loaded Budget Hybrid 1080p + AI Rig"
-        : preset === "mid_am5"
-          ? "Loaded AM5 1440p Sweet-Spot Rig"
-          : "Loaded 4K RTX 5080 Flagship Rig",
-      "cyan"
-    );
+    showToast("Preset loaded into Workbench", "emerald");
   };
 
   const handleAddBuildToCart = () => {
@@ -250,6 +229,7 @@ function BuilderInner() {
       const disp = getActiveEntryDisplay(slot.key);
       if (!disp) continue;
       const { product: p, listing: l } = disp;
+      const media = getProductDisplayImage(p);
       items.push({
         id: `${p.id}::${l.storeKey}::${l.condition}`,
         productId: p.id,
@@ -272,6 +252,7 @@ function BuilderInner() {
         deliveryLabel: l.deliveryLabel,
         paymentMethods: l.paymentMethods,
         url: l.url,
+        imageUrl: media.src,
         sellerRating: l.sellerRating,
         verified: Boolean(l.verified && l.priceLocal !== null),
         verifiedAt: l.verifiedAt ?? null,
@@ -297,19 +278,13 @@ function BuilderInner() {
         name: disp.product.name,
         condition: disp.listing.condition,
         storeName: disp.listing.storeName,
-        priceLocal: disp.listing.priceLocal,
+        priceLocal: disp.listing.verified ? disp.listing.priceLocal : null,
       };
     }).filter(Boolean);
-
-    if (items.length === 0) {
-      showToast("Select at least one component before saving", "amber");
-      return;
-    }
+    if (items.length === 0) return;
 
     setSaving(true);
     try {
-      const hasNew = items.some((x) => x && x.condition === "NEW");
-      const hasUsed = items.some((x) => x && (x.condition === "USED" || x.condition === "REFURBISHED"));
       const res = await fetch("/api/builds", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -317,9 +292,8 @@ function BuilderInner() {
           name: buildName.trim() || `Custom PC Build (${regionCfg.code})`,
           domain: "PC",
           region,
-          mode: hasNew && hasUsed ? "hybrid" : hasUsed ? "used" : "new",
+          mode: "hybrid",
           items,
-          totalPriceLocal: verifiedTotal,
           totalVerifiedLocal: verifiedTotal,
           unverifiedCount,
           currency: regionCfg.currency,
@@ -330,7 +304,7 @@ function BuilderInner() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Save failed");
-      showToast(`Saved "${data.build.name}" (Share: ${data.build.shareCode})`, "emerald");
+      showToast(`Saved "${data.build.name}" (${data.build.shareCode})`, "emerald");
       setSaveOpen(false);
       setBuildName("");
       setBuildNotes("");
@@ -367,646 +341,414 @@ function BuilderInner() {
   const peripheralSlots = PC_SLOTS.filter((s) => s.group === "peripheral");
   const peripheralSelectedCount = mounted ? peripheralSlots.filter((s) => Boolean(build[s.key])).length : 0;
 
+  // Rig Visual Mosaic on Left Panel (real photos of GPU / CPU / Case / Mobo!)
+  const mosaicSlots: Array<{ key: PCSlotKey; label: string; fallback: string }> = [
+    { key: "gpu", label: "GPU", fallback: "/images/cat-gpu.jpg" },
+    { key: "case", label: "Chassis", fallback: "/images/cat-case.jpg" },
+    { key: "cpu", label: "CPU", fallback: "/images/hero-pc.jpg" },
+    { key: "motherboard", label: "Board", fallback: "/images/cat-setup.jpg" },
+  ];
+
   const renderSlotRow = (slot: (typeof PC_SLOTS)[number]) => {
     const disp = mounted ? getActiveEntryDisplay(slot.key) : null;
     const slotIssues = compat.issues.filter((i) => i.slots.includes(slot.key) && i.severity !== "ok");
     const hasErr = slotIssues.some((i) => i.severity === "error");
 
+    if (!disp) {
+      return (
+        <div
+          key={slot.key}
+          className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-white/[0.1] bg-[#0D0D10] px-4 py-3 hover:border-white/[0.24] transition"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-11 w-11 rounded-xl bg-[#18181B] border border-white/[0.06] overflow-hidden shrink-0">
+              <img
+                src={getCategoryFallbackImage("PC", slot.key)}
+                alt={slot.shortLabel}
+                className="h-full w-full object-cover opacity-45"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-display text-sm font-semibold text-[#F5F4F0]">{slot.label}</span>
+                {slot.required && <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Required core component" />}
+              </div>
+              <div className="text-[11px] text-[#71717A] truncate">{slot.description}</div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => { setPickerSlot(slot.key); setPickerQuery(""); setPickerTab("curated"); }}
+            className="rounded-full border border-white/[0.15] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#F5F4F0] hover:border-[#D4FF3A] hover:text-[#D4FF3A] flex items-center gap-1 cursor-pointer shrink-0 transition"
+          >
+            <Plus className="h-3.5 w-3.5" /> Add
+          </button>
+        </div>
+      );
+    }
+
+    const media = getProductDisplayImage(disp.product);
+
     return (
       <div
         key={slot.key}
-        className={`rounded-xl border p-3.5 transition ${
-          hasErr
-            ? "border-rose-400/50 bg-rose-500/[0.06]"
-            : disp
-              ? "border-white/[0.1] bg-white/[0.035]"
-              : "border-dashed border-white/[0.1] bg-black/20 hover:border-cyan-400/35"
+        className={`rounded-2xl border p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${
+          hasErr ? "border-red-500/50 bg-red-500/[0.05]" : "border-white/[0.09] bg-[#111113]"
         }`}
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Slot Label + Chosen Component */}
-          <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className="w-28 sm:w-32 shrink-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-                  {slot.shortLabel}
+        {/* Left: Real photo thumb + title + status */}
+        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+          <div className={`h-14 w-14 rounded-xl overflow-hidden border border-white/[0.08] shrink-0 ${media.isLivePhoto ? "bg-[#F5F5F3]" : "bg-[#18181B]"}`}>
+            <img
+              src={media.src}
+              alt={disp.product.name}
+              onError={(e) => { (e.currentTarget as HTMLImageElement).src = getCategoryFallbackImage("PC", slot.key); }}
+              className={`h-full w-full ${media.isLivePhoto ? "object-contain p-1" : "object-cover"}`}
+            />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mono-label text-[#71717A]">{slot.shortLabel}</span>
+              {disp.listing.verified ? (
+                <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold ${conditionMeta(disp.listing.condition).className}`}>
+                  LIVE · {conditionMeta(disp.listing.condition).short}
                 </span>
-                {slot.required && <span className="text-[9px] font-mono text-rose-400">*</span>}
-              </div>
-              <div className="text-[10px] text-slate-500 leading-tight mt-0.5">{slot.description}</div>
+              ) : (
+                <span className="rounded-full bg-white/[0.06] px-2 py-0.5 font-mono text-[9px] text-[#A1A1AA]">
+                  Unverified
+                </span>
+              )}
+              {hasErr ? (
+                <XCircle className="h-3.5 w-3.5 text-red-400" />
+              ) : (
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+              )}
             </div>
+            <div className="font-display text-sm font-bold text-[#F5F4F0] truncate">{disp.product.name}</div>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#9A9A9E]">
+              <span>{disp.listing.verified ? disp.listing.storeName : `Search: ${disp.listing.storeName}`}</span>
+              {disp.product.socket && <span>· {disp.product.socket}</span>}
+              {disp.product.ramType && <span>· {disp.product.ramType}</span>}
+              {disp.product.wattage ? <span className="text-emerald-400">· {disp.product.wattage}W</span> : null}
+            </div>
+          </div>
+        </div>
 
-            {disp ? (
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-display text-sm font-semibold text-white">{disp.product.name}</span>
-                  {disp.listing.verified ? (
-                    <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] ${conditionMeta(disp.listing.condition).className}`}>
-                      LIVE · {conditionMeta(disp.listing.condition).short}
-                    </span>
-                  ) : (
-                    <span className="rounded-full border border-white/[0.14] bg-white/[0.05] px-2 py-0.5 font-mono text-[9px] text-slate-300">
-                      Ref. Spec · Unverified
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                  <span>{disp.listing.verified ? disp.listing.storeName : `Search: ${disp.listing.storeName}`}</span>
-                  {disp.product.socket && <span className="font-mono text-slate-300">{disp.product.socket}</span>}
-                  {disp.product.ramType && <span className="font-mono text-slate-300">{disp.product.ramType}</span>}
-                  {disp.product.formFactor && <span className="font-mono text-slate-300">{disp.product.formFactor}</span>}
-                  {disp.product.wattage ? <span className="font-mono text-emerald-300">{disp.product.wattage}W</span> : null}
-                  {disp.product.tdpWatts ? <span className="font-mono text-amber-300">{disp.product.tdpWatts}W TDP</span> : null}
-                </div>
-                {slotIssues.map((iss) => (
-                  <div
-                    key={iss.id}
-                    className={`flex items-center gap-1.5 text-[11px] pt-0.5 ${iss.severity === "error" ? "text-rose-300" : "text-amber-300"}`}
-                  >
-                    {iss.severity === "error" ? <XCircle className="h-3 w-3 shrink-0" /> : <AlertTriangle className="h-3 w-3 shrink-0" />}
-                    <span>{iss.title}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
+        {/* Right: Mode toggle + Price + Icons */}
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 shrink-0">
+          <div className="flex rounded-full bg-[#09090B] border border-white/[0.08] p-0.5 font-mono text-[10px]">
+            {([["NEW_ONLY", "New"], ["USED_ONLY", "Used"], ["BEST_VALUE", "Best"]] as const).map(([m, lbl]) => (
               <button
+                key={m}
                 type="button"
-                onClick={() => { setPickerSlot(slot.key); setPickerQuery(""); setPickerTab("curated"); }}
-                className="flex flex-1 items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.025] px-3 py-2 text-xs text-slate-300 hover:border-cyan-400/40 hover:text-cyan-200 transition cursor-pointer"
+                onClick={() => setSlotConditionMode(slot.key, m)}
+                className={`rounded-full px-2.5 py-1 cursor-pointer transition ${
+                  disp.conditionMode === m ? "bg-[#F5F4F0] text-[#09090B] font-semibold" : "text-[#9A9A9E] hover:text-white"
+                }`}
               >
-                <Plus className="h-3.5 w-3.5 text-cyan-300" />
-                Choose {slot.label}
+                {lbl}
               </button>
-            )}
+            ))}
           </div>
 
-          {/* Per-slot New / Used / Best Value Toggle + Price + Actions */}
-          {disp && (
-            <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5 shrink-0">
-              <div className="flex items-center rounded-lg border border-white/[0.09] bg-black/35 p-0.5 text-[10px] font-mono">
-                {(
-                  [
-                    ["NEW_ONLY", "New"],
-                    ["USED_ONLY", "Used"],
-                    ["BEST_VALUE", "Best"],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setSlotConditionMode(slot.key, mode)}
-                    className={`rounded-md px-2 py-1 transition cursor-pointer ${
-                      disp.conditionMode === mode
-                        ? "bg-cyan-400/22 text-cyan-200 font-semibold"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="text-right min-w-[96px]">
-                <div className={`font-mono text-sm font-bold ${disp.listing.verified && disp.listing.priceLocal !== null ? "text-white" : "text-slate-400"}`}>
-                  {disp.listing.verified && disp.listing.priceLocal !== null
-                    ? formatMoney(disp.listing.priceLocal, disp.listing.currency)
-                    : "Unverified"}
-                </div>
-                <a
-                  href={disp.listing.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-mono text-[10px] text-cyan-300 hover:underline"
-                >
-                  {disp.listing.verified ? "Live Link" : "Search"} <ExternalLink className="h-2.5 w-2.5" />
-                </a>
-              </div>
-
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setCompareProduct(disp.product)}
-                  title="Compare all regional stores"
-                  className="rounded-lg border border-white/[0.1] p-1.5 text-slate-300 hover:border-cyan-400/40 hover:text-cyan-200 cursor-pointer"
-                >
-                  <Store className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setPickerSlot(slot.key); setPickerQuery(""); setPickerTab("curated"); }}
-                  className="rounded-lg border border-white/[0.1] px-2 py-1.5 text-[10px] text-slate-200 hover:border-cyan-400/40 cursor-pointer"
-                >
-                  Swap
-                </button>
-                <button
-                  type="button"
-                  onClick={() => removeBuildSlot(slot.key)}
-                  title="Remove slot"
-                  className="rounded-lg border border-white/[0.1] p-1.5 text-slate-400 hover:border-rose-400/40 hover:text-rose-300 cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
+          <div className="text-right min-w-[84px]">
+            <div className={`font-mono text-sm font-bold tabular-nums ${disp.listing.verified && disp.listing.priceLocal !== null ? "text-[#F5F4F0]" : "text-[#71717A]"}`}>
+              {disp.listing.verified && disp.listing.priceLocal !== null
+                ? formatMoney(disp.listing.priceLocal, disp.listing.currency)
+                : "Verify"}
             </div>
-          )}
+            <a
+              href={disp.listing.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-0.5 font-mono text-[10px] text-[#D4FF3A] hover:underline"
+            >
+              {disp.listing.verified ? "Buy" : "Search"} <ExternalLink className="h-2.5 w-2.5" />
+            </a>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => setCompareProduct(disp.product)} className="h-8 w-8 rounded-full border border-white/[0.1] flex items-center justify-center text-[#D4D4D8] hover:border-white/30 cursor-pointer" title="Compare stores">
+              <Store className="h-3.5 w-3.5" />
+            </button>
+            <button type="button" onClick={() => { setPickerSlot(slot.key); setPickerQuery(""); setPickerTab("curated"); }} className="rounded-full border border-white/[0.1] px-2.5 h-8 text-[10px] text-[#D4D4D8] hover:border-white/30 cursor-pointer">
+              Swap
+            </button>
+            <button type="button" onClick={() => removeBuildSlot(slot.key)} className="h-8 w-8 rounded-full border border-white/[0.1] flex items-center justify-center text-[#71717A] hover:text-red-400 hover:border-red-400/40 cursor-pointer" title="Remove">
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     );
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-8 space-y-6">
-      {/* Page Header */}
+    <div className="mx-auto max-w-[1440px] px-5 sm:px-8 py-10 space-y-8">
+      {/* Clean Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-cyan-500/12 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-200">
-            <Cpu className="h-3.5 w-3.5" /> Custom PC Builder · {(datasetTotal > 0 ? datasetTotal : 66778).toLocaleString()}+ Archive Parts
+        <div className="space-y-1.5">
+          <div className="mono-label text-[#D4FF3A]">
+            PC BUILDER WORKBENCH · {(datasetTotal > 0 ? datasetTotal : 66778).toLocaleString()} SPECS
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">Real-Time Compatibility Forge</h1>
-          <p className="text-sm text-slate-300 max-w-2xl">
-            Every slot toggles independently between <span className="text-emerald-300 font-mono">New Only</span>, <span className="text-amber-300 font-mono">Used Only</span>, or <span className="text-cyan-300 font-mono">Best Value</span> with instant socket, DDR, clearance, PSU headroom, and bottleneck checks.
-          </p>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.04em] text-[#F5F4F0]">
+            Configure your machine.
+          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => applyPreset("budget_hybrid")}
-            className="rounded-lg border border-amber-400/35 bg-amber-500/12 px-3 py-2 text-[11px] font-medium text-amber-200 hover:bg-amber-500/20 cursor-pointer"
-          >
-            Starter: Budget Hybrid
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset("mid_am5")}
-            className="rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-3 py-2 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 cursor-pointer"
-          >
-            Starter: AM5 1440p
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset("flagship_4k")}
-            className="rounded-lg border border-white/[0.14] bg-white/[0.04] px-3 py-2 text-[11px] font-medium text-slate-200 hover:border-cyan-400/40 cursor-pointer"
-          >
-            Starter: 4K Flagship
-          </button>
-          <button
-            type="button"
-            onClick={() => setAiDrawerOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-2 text-[11px] font-bold text-[#07090F] hover:bg-cyan-300 cursor-pointer"
-          >
-            <Sparkles className="h-3.5 w-3.5" /> AI Auto-Build
+          <button type="button" onClick={() => applyPreset("budget_hybrid")} className="btn-ghost h-9 px-4 text-xs cursor-pointer">Budget 1080p</button>
+          <button type="button" onClick={() => applyPreset("mid_am5")} className="btn-ghost h-9 px-4 text-xs cursor-pointer">AM5 1440p</button>
+          <button type="button" onClick={() => applyPreset("flagship_4k")} className="btn-ghost h-9 px-4 text-xs cursor-pointer">4K Flagship</button>
+          <button type="button" onClick={() => setAiDrawerOpen(true)} className="btn-volt h-9 px-4 text-xs cursor-pointer">
+            <Sparkles className="h-3.5 w-3.5" /> AI Advisor
           </button>
         </div>
       </div>
 
-      {/* Sticky 4-Pill Telemetry Strip (BuildCores-inspired persistent constraint header) */}
-      <div className="sticky top-16 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 bg-[#090A0C]/88 backdrop-blur-xl border-y border-white/[0.08]">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <div className="rounded-lg border border-white/[0.09] bg-[#111318] px-3 py-1.5 flex items-center gap-2">
-              <span className="font-mono text-[9px] uppercase tracking-wider text-slate-400">Verified</span>
-              <span className="font-mono text-xs font-bold text-emerald-300 tabular-nums">
-                {formatMoney(totalPrice, regionCfg.currency)}
-              </span>
-              {unverifiedCount > 0 && (
-                <span className="font-mono text-[9px] text-amber-300">+{unverifiedCount} unv.</span>
-              )}
-            </div>
-
-            <div className={`rounded-lg border px-3 py-1.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold ${
-              compat.status === "incompatible"
-                ? "border-rose-400/45 bg-rose-500/12 text-rose-200"
-                : compat.status === "warning"
-                  ? "border-amber-400/40 bg-amber-500/12 text-amber-200"
-                  : "border-emerald-400/35 bg-emerald-500/12 text-emerald-200"
-            }`}>
-              {compat.status === "incompatible" ? <XCircle className="h-3.5 w-3.5" /> : compat.status === "warning" ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-              <span>{compat.status === "compatible" ? "Compatible" : compat.status === "warning" ? "Notices" : "Conflict"}</span>
-              <span className="opacity-70">{compat.checksPassed}/{compat.totalChecks}</span>
-            </div>
-
-            <div className="rounded-lg border border-white/[0.09] bg-[#111318] px-3 py-1.5 flex items-center gap-1.5 font-mono text-[10px] text-slate-200 tabular-nums">
-              <Zap className="h-3 w-3 text-amber-300" />
-              <span>{compat.estimatedWattage}W</span>
-              {compat.psuWattage ? <span className="text-slate-500">/ {compat.psuWattage}W</span> : null}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSaveOpen(true)}
-              className="rounded-lg border border-white/[0.12] bg-[#111318] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:border-cyan-400/45 cursor-pointer flex items-center gap-1"
-            >
-              <Save className="h-3 w-3 text-cyan-300" /> Save
-            </button>
-            <button
-              type="button"
-              onClick={handleAddBuildToCart}
-              className="rounded-lg bg-cyan-400 px-3 py-1.5 text-[11px] font-bold text-[#090A0C] hover:bg-cyan-300 cursor-pointer flex items-center gap-1"
-            >
-              <ShoppingCart className="h-3 w-3" /> Checkout
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Split Layout */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Left: 18 Slots (Core expanded, Peripherals collapsible accordion — Monty Hayton pattern) */}
-        <div className="xl:col-span-8 space-y-5">
-          <section className="rounded-2xl glass-panel p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-white">Core System Architecture (9 Slots)</h2>
-              <span className="font-mono text-[11px] text-slate-400 tabular-nums">
-                {selectedCount} / {PC_SLOTS.length} populated
-              </span>
-            </div>
-            <div className="space-y-2">{coreSlots.map(renderSlotRow)}</div>
-          </section>
-
-          <section className="rounded-2xl glass-panel overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setPeripheralsOpen((v) => !v)}
-              className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-white/[0.025] transition cursor-pointer"
-              aria-expanded={peripheralsOpen}
-            >
-              <div className="flex items-center gap-2.5">
-                <h2 className="font-display text-base font-bold text-white">Peripherals &amp; Accessories (9 Slots)</h2>
-                <span className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-slate-300 tabular-nums">
-                  {peripheralSelectedCount} selected
-                </span>
-              </div>
-              <span className="font-mono text-[11px] text-cyan-300">
-                {peripheralsOpen ? "Collapse −" : "Expand +"}
-              </span>
-            </button>
-            {peripheralsOpen && (
-              <div className="px-5 pb-5 pt-1 space-y-2 border-t border-white/[0.06]">
-                {peripheralSlots.map(renderSlotRow)}
-              </div>
-            )}
-          </section>
-        </div>
-
-        {/* Right: Sticky Compatibility & Power Command Panel */}
-        <aside className="xl:col-span-4 space-y-4 xl:sticky xl:top-20">
-          {/* Status Banner */}
-          <div
-            className={`rounded-2xl border p-5 space-y-4 backdrop-blur-xl ${
-              compat.status === "incompatible"
-                ? "border-rose-400/50 bg-rose-950/50"
-                : compat.status === "warning"
-                  ? "border-amber-400/45 bg-amber-950/40"
-                  : "border-emerald-400/40 bg-emerald-950/35"
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {compat.status === "incompatible" ? (
-                  <XCircle className="h-5 w-5 text-rose-400" />
-                ) : compat.status === "warning" ? (
-                  <AlertTriangle className="h-5 w-5 text-amber-300" />
-                ) : (
-                  <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-                )}
-                <span className="font-display text-base font-bold text-white capitalize">
-                  {compat.status === "compatible"
-                    ? "100% Compatible"
-                    : compat.status === "warning"
-                      ? "Compatible w/ Notices"
-                      : "Compatibility Conflict"}
-                </span>
-              </div>
-              <span className="font-mono text-[10px] text-slate-300">
-                {compat.checksPassed}/{compat.totalChecks} checks
-              </span>
-            </div>
-
-            <div className="flex items-end justify-between border-t border-white/[0.1] pt-3">
-              <div>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                  Verified Subtotal ({regionCfg.currency})
+      {/* 2-PANE STUDIO WORKBENCH: Left Visual Rig Card (4) | Right Photo Spec List (8) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+        {/* LEFT STICKY VISUAL RIG CARD */}
+        <aside className="xl:col-span-4 xl:sticky xl:top-24 rounded-3xl bg-[#111113] border border-white/[0.09] overflow-hidden">
+          {/* 2x2 Real Photo Rig Mosaic */}
+          <div className="grid grid-cols-2 gap-px bg-white/[0.06]">
+            {mosaicSlots.map((ms) => {
+              const entry = mounted ? getActiveEntryDisplay(ms.key) : null;
+              const media = entry ? getProductDisplayImage(entry.product) : { src: ms.fallback, isLivePhoto: false };
+              return (
+                <div key={ms.key} className={`relative aspect-[4/3] overflow-hidden ${media.isLivePhoto ? "bg-[#F5F5F3]" : "bg-[#141416]"}`}>
+                  <img
+                    src={media.src}
+                    alt={ms.label}
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = ms.fallback; }}
+                    className={`h-full w-full ${media.isLivePhoto ? "object-contain p-2.5" : "object-cover"} ${entry ? "" : "opacity-55"}`}
+                  />
+                  <span className="absolute bottom-2 left-2 rounded-full bg-black/75 backdrop-blur-sm px-2 py-0.5 font-mono text-[9px] text-white">
+                    {ms.label}
+                  </span>
                 </div>
-                <div className="font-mono text-2xl font-bold text-white">
-                  {formatMoney(totalPrice, regionCfg.currency)}
+              );
+            })}
+          </div>
+
+          <div className="p-6 space-y-5">
+            {/* Compatibility + Total */}
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="mono-label text-[#71717A]">Verified Subtotal ({regionCfg.currency})</div>
+                <div className="font-display text-3xl font-bold text-[#F5F4F0] tabular-nums mt-0.5">
+                  {formatMoney(verifiedTotal, regionCfg.currency)}
                 </div>
                 {unverifiedCount > 0 && (
-                  <div className="text-[10px] font-mono text-amber-300 mt-0.5">
-                    + {unverifiedCount} unverified slot{unverifiedCount === 1 ? "" : "s"} — verify via Store icon
+                  <div className="font-mono text-[10px] text-amber-400 mt-0.5">
+                    +{unverifiedCount} unverified slot{unverifiedCount === 1 ? "" : "s"}
                   </div>
                 )}
               </div>
-              <div className="text-right">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Est. Load</div>
-                <div className="flex items-center gap-1 font-mono text-lg font-bold text-cyan-300">
-                  <Zap className="h-4 w-4" /> {compat.estimatedWattage}W
-                </div>
-              </div>
+              <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-[10px] font-semibold ${
+                compat.status === "incompatible"
+                  ? "bg-red-500/15 text-red-300 border border-red-500/35"
+                  : compat.status === "warning"
+                    ? "bg-amber-500/15 text-amber-300 border border-amber-500/35"
+                    : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/35"
+              }`}>
+                {compat.status === "incompatible" ? <XCircle className="h-3 w-3" /> : compat.status === "warning" ? <AlertTriangle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
+                {compat.checksPassed}/{compat.totalChecks}
+              </span>
             </div>
 
-            {/* PSU Headroom Bar */}
+            {/* Wattage Bar */}
             <div className="space-y-1.5">
               <div className="flex justify-between font-mono text-[10px]">
-                <span className="text-slate-300">PSU Headroom</span>
-                <span className="text-slate-200">
-                  {compat.psuWattage
-                    ? `${compat.psuWattage}W (${compat.headroomPct ?? 0}% buffer)`
-                    : `Rec. ${compat.recommendedPsuWatts || 550}W+`}
+                <span className="text-[#9A9A9E] flex items-center gap-1"><Zap className="h-3 w-3 text-[#D4FF3A]" /> Power Load</span>
+                <span className="text-[#F5F4F0] tabular-nums">
+                  {compat.estimatedWattage}W / {compat.psuWattage ? `${compat.psuWattage}W PSU` : `${compat.recommendedPsuWatts || 550}W+ rec.`}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-black/40 overflow-hidden">
+              <div className="h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
-                    width: `${
-                      compat.psuWattage
-                        ? Math.min(100, Math.round((compat.estimatedWattage / compat.psuWattage) * 100))
-                        : compat.estimatedWattage > 0
-                          ? 45
-                          : 0
-                    }%`,
-                    background:
-                      compat.psuWattage && compat.estimatedWattage > compat.psuWattage
-                        ? "#F43F5E"
-                        : compat.psuWattage && compat.psuWattage < compat.estimatedWattage * 1.2
-                          ? "#FFB020"
-                          : "#10B981",
+                    width: `${compat.psuWattage ? Math.min(100, Math.round((compat.estimatedWattage / compat.psuWattage) * 100)) : 35}%`,
+                    background: compat.psuWattage && compat.estimatedWattage > compat.psuWattage ? "#EF4444" : "#D4FF3A",
                   }}
                 />
               </div>
             </div>
 
-            {/* CPU vs GPU Bottleneck Meter */}
-            <div className="rounded-xl border border-white/[0.08] bg-black/30 p-3 space-y-1">
-              <div className="flex items-center justify-between font-mono text-[10px]">
-                <span className="text-slate-400 uppercase tracking-wider">Tier Balance / Bottleneck</span>
-                <span
-                  className={
-                    compat.bottleneckTarget === "balanced"
-                      ? "text-emerald-300 font-semibold"
-                      : compat.bottleneckTarget === "unknown"
-                        ? "text-slate-500"
-                        : "text-amber-300 font-semibold"
-                  }
-                >
-                  {compat.bottleneckPct !== null ? `${compat.bottleneckPct}% delta` : "Pending"}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-300 leading-relaxed">{compat.bottleneckSummary}</p>
-            </div>
+            <p className="text-[11px] text-[#9A9A9E] leading-relaxed border-t border-white/[0.07] pt-3">
+              {compat.bottleneckSummary}
+            </p>
 
-            {/* Issues list */}
-            {compat.issues.length > 0 && (
-              <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-                {compat.issues.map((iss) => (
-                  <div
-                    key={iss.id}
-                    className={`rounded-lg border px-2.5 py-2 text-[11px] ${
-                      iss.severity === "error"
-                        ? "border-rose-400/35 bg-rose-500/12 text-rose-100"
-                        : iss.severity === "warning"
-                          ? "border-amber-400/35 bg-amber-500/12 text-amber-100"
-                          : "border-emerald-400/25 bg-emerald-500/10 text-emerald-100"
-                    }`}
-                  >
-                    <div className="font-semibold">{iss.title}</div>
-                    <div className="text-[10px] opacity-80 mt-0.5">{iss.detail}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Actions */}
-            <div className="space-y-2 pt-1">
-              <button
-                type="button"
-                onClick={handleAddBuildToCart}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-xs font-bold text-[#07090F] shadow-[0_0_24px_rgba(0,229,255,0.25)] hover:bg-cyan-300 cursor-pointer"
-              >
-                <ShoppingCart className="h-4 w-4" /> Send Build to Unified Cart &amp; Checkout
+            {/* Primary Actions */}
+            <div className="space-y-2">
+              <button type="button" onClick={handleAddBuildToCart} className="btn-volt w-full h-11 text-xs cursor-pointer">
+                <ShoppingBag className="h-4 w-4" /> Checkout Plan ({selectedCount} Parts)
               </button>
               <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSaveOpen(true)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.14] bg-white/[0.05] px-3 py-2.5 text-xs font-medium text-white hover:border-cyan-400/45 cursor-pointer"
-                >
-                  <Save className="h-3.5 w-3.5 text-cyan-300" /> Save Build
+                <button type="button" onClick={() => setSaveOpen(true)} className="btn-ghost h-10 text-xs cursor-pointer">
+                  <Save className="h-3.5 w-3.5" /> Save Build
                 </button>
-                <button
-                  type="button"
-                  onClick={() => { clearBuild(); showToast("Builder cleared", "cyan"); }}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.03] px-3 py-2.5 text-xs font-medium text-slate-300 hover:border-rose-400/40 hover:text-rose-200 cursor-pointer"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" /> Reset
+                <button type="button" onClick={() => { clearBuild(); showToast("Workbench cleared", "cyan"); }} className="btn-ghost h-10 text-xs cursor-pointer">
+                  <RotateCcw className="h-3.5 w-3.5" /> Clear
                 </button>
               </div>
             </div>
           </div>
         </aside>
+
+        {/* RIGHT: CLEAN PHOTO-ROW SPEC SHEET */}
+        <div className="xl:col-span-8 space-y-5">
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="mono-label text-[#9A9A9E]">Core Components (9 Slots)</h2>
+              <span className="font-mono text-[10px] text-[#71717A] tabular-nums">{selectedCount} / {PC_SLOTS.length} selected</span>
+            </div>
+            <div className="space-y-2.5">{coreSlots.map(renderSlotRow)}</div>
+          </section>
+
+          <section className="rounded-3xl border border-white/[0.08] bg-[#0D0D10] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setPeripheralsOpen((v) => !v)}
+              className="w-full flex items-center justify-between px-5 py-4 hover:bg-white/[0.03] transition cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="mono-label text-[#F5F4F0]">Peripherals &amp; Cooling (9 Slots)</span>
+                <span className="rounded-full bg-white/[0.07] px-2.5 py-0.5 font-mono text-[10px] text-[#9A9A9E]">
+                  {peripheralSelectedCount} added
+                </span>
+              </div>
+              {peripheralsOpen ? <ChevronUp className="h-4 w-4 text-[#9A9A9E]" /> : <ChevronDown className="h-4 w-4 text-[#9A9A9E]" />}
+            </button>
+            {peripheralsOpen && (
+              <div className="p-4 pt-1 space-y-2.5 border-t border-white/[0.07]">
+                {peripheralSlots.map(renderSlotRow)}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
 
-      {/* Part Picker Modal */}
+      {/* Part Picker Modal — Photo Grid! */}
       {pickerSlot && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/78 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
           onClick={() => setPickerSlot(null)}
           role="dialog"
           aria-modal="true"
-          aria-label={`Select ${categoryLabel(pickerSlot)}`}
         >
-          <div
-            className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl glass-panel border border-white/[0.14] overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
+          <div className="flex max-h-[86vh] w-full max-w-4xl flex-col rounded-3xl bg-[#111113] border border-white/[0.12] overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
               <div>
-                <h3 className="font-display text-lg font-bold text-white">Select {categoryLabel(pickerSlot)}</h3>
-                <p className="text-[11px] text-slate-400">
-                  Choose from curated verified specs or search all {datasetTotal.toLocaleString()} docyx dataset records.
-                </p>
+                <h3 className="font-display text-lg font-bold text-[#F5F4F0]">Select {categoryLabel(pickerSlot)}</h3>
+                <div className="flex flex-wrap gap-1.5 mt-1">
+                  {build.cpu?.product.socket && <span className="font-mono text-[10px] text-[#D4FF3A]">Socket: {build.cpu.product.socket}</span>}
+                  {build.motherboard?.product.ramType && <span className="font-mono text-[10px] text-emerald-400">· RAM: {build.motherboard.product.ramType}</span>}
+                  {build.case?.product.maxGpuLengthMm && <span className="font-mono text-[10px] text-[#9A9A9E]">· Max GPU: {build.case.product.maxGpuLengthMm}mm</span>}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setPickerSlot(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-white/[0.06] hover:text-white cursor-pointer"
-              >
+              <button type="button" onClick={() => setPickerSlot(null)} className="rounded-full p-2 text-[#9A9A9E] hover:bg-white/[0.08] hover:text-white cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Mini-Build Context Strip (BuildCores pattern: active constraints visible while picking!) */}
-            {(build.cpu || build.motherboard || build.case) && (
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.06] bg-white/[0.02] px-5 py-2 text-[10px] font-mono">
-                <span className="text-slate-500 uppercase tracking-wider mr-1">Active Build:</span>
-                {build.cpu?.product.socket && (
-                  <span className="rounded border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-cyan-200">
-                    Socket: {build.cpu.product.socket}
-                  </span>
-                )}
-                {build.motherboard?.product.ramType && (
-                  <span className="rounded border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-200">
-                    RAM: {build.motherboard.product.ramType}
-                  </span>
-                )}
-                {build.case?.product.maxGpuLengthMm && (
-                  <span className="rounded border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-amber-200">
-                    Max GPU: {build.case.product.maxGpuLengthMm}mm
-                  </span>
-                )}
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] px-5 py-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] px-6 py-3 bg-[#09090B]">
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="h-4 w-4 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   value={pickerQuery}
                   onChange={(e) => setPickerQuery(e.target.value)}
                   placeholder={`Search ${categoryLabel(pickerSlot)}…`}
-                  className="w-full rounded-lg border border-white/[0.1] bg-black/35 pl-9 pr-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                  className="w-full rounded-full border border-white/[0.12] bg-[#111113] pl-9 pr-4 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
                 />
               </div>
-
-              <div className="flex rounded-lg border border-white/[0.1] bg-black/30 p-0.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setPickerTab("curated")}
-                  className={`rounded-md px-2.5 py-1 cursor-pointer ${pickerTab === "curated" ? "bg-cyan-400/20 text-cyan-200 font-semibold" : "text-slate-400"}`}
-                >
+              <div className="flex rounded-full bg-[#111113] border border-white/[0.1] p-0.5 text-[11px]">
+                <button type="button" onClick={() => setPickerTab("curated")} className={`rounded-full px-3 py-1 cursor-pointer ${pickerTab === "curated" ? "bg-[#F5F4F0] text-[#09090B] font-semibold" : "text-[#9A9A9E]"}`}>
                   Curated ({pickerCandidates.length})
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setPickerTab("archive")}
-                  className={`flex items-center gap-1 rounded-md px-2.5 py-1 cursor-pointer ${pickerTab === "archive" ? "bg-amber-400/20 text-amber-200 font-semibold" : "text-slate-400"}`}
-                >
+                <button type="button" onClick={() => setPickerTab("archive")} className={`flex items-center gap-1 rounded-full px-3 py-1 cursor-pointer ${pickerTab === "archive" ? "bg-[#D4FF3A] text-[#09090B] font-semibold" : "text-[#9A9A9E]"}`}>
                   <Database className="h-3 w-3" /> 66k Archive
                 </button>
               </div>
-
               {pickerTab === "curated" && (
-                <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={pickerOnlyCompat}
-                    onChange={(e) => setPickerOnlyCompat(e.target.checked)}
-                    className="accent-cyan-400"
-                  />
+                <label className="flex items-center gap-1.5 text-[11px] text-[#D4D4D8] cursor-pointer">
+                  <input type="checkbox" checked={pickerOnlyCompat} onChange={(e) => setPickerOnlyCompat(e.target.checked)} className="accent-[#D4FF3A]" />
                   Compatible only
                 </label>
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+            <div className="flex-1 overflow-y-auto p-5">
               {pickerTab === "curated" ? (
                 loadingCatalog ? (
-                  <div className="space-y-2">
-                    {[0, 1, 2].map((i) => <div key={i} className="h-20 rounded-xl skeleton-shimmer" />)}
-                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">{[0, 1, 2, 3].map((i) => <div key={i} className="h-28 rounded-2xl skeleton-shimmer" />)}</div>
                 ) : pickerCandidates.length === 0 ? (
-                  <div className="py-10 text-center text-xs text-slate-400">
-                    No compatible parts matched. Try disabling &ldquo;Compatible only&rdquo; or checking the 66k Archive tab.
-                  </div>
+                  <div className="py-12 text-center text-xs text-[#9A9A9E]">No compatible parts matched. Toggle off &ldquo;Compatible only&rdquo; or check 66k Archive.</div>
                 ) : (
-                  pickerCandidates.map((prod) => (
-                    <div key={prod.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5 hover:border-cyan-400/35 transition">
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-display text-sm font-semibold text-white">{prod.name}</span>
-                          {prod.socket && <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[9px] text-cyan-200">{prod.socket}</span>}
-                          {prod.ramType && <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] text-emerald-200">{prod.ramType}</span>}
-                          {prod.formFactor && <span className="rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[9px] text-slate-200">{prod.formFactor}</span>}
-                          {prod.wattage ? <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] text-amber-200">{prod.wattage}W</span> : null}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {pickerCandidates.map((prod) => {
+                      const media = getProductDisplayImage(prod);
+                      return (
+                        <div key={prod.id} className="rounded-2xl border border-white/[0.08] bg-[#09090B] p-3 flex gap-3 hover:border-white/[0.22] transition">
+                          <div className={`h-20 w-20 shrink-0 rounded-xl overflow-hidden border border-white/[0.08] ${media.isLivePhoto ? "bg-[#F5F5F3]" : "bg-[#141416]"}`}>
+                            <img src={media.src} alt={prod.name} className={`h-full w-full ${media.isLivePhoto ? "object-contain p-1.5" : "object-cover"}`} />
+                          </div>
+                          <div className="min-w-0 flex-1 flex flex-col justify-between">
+                            <div>
+                              <div className="font-display text-xs font-bold text-[#F5F4F0] line-clamp-2">{prod.name}</div>
+                              <div className="font-mono text-[10px] text-[#71717A] mt-0.5">
+                                {prod.socket ?? ""} {prod.ramType ?? ""} {prod.wattage ? `${prod.wattage}W` : ""}
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 pt-2">
+                              <span className="font-mono text-xs font-bold text-[#F5F4F0] tabular-nums">
+                                {prod.bestOverallListing?.priceLocal != null
+                                  ? formatMoney(prod.bestOverallListing.priceLocal, prod.bestOverallListing.currency)
+                                  : prod.refMsrpLocal
+                                    ? `~${formatMoney(prod.refMsrpLocal, regionCfg.currency)} ref.`
+                                    : "Verify"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const chosen = prod.bestOverallListing ?? prod.searchLinks[0];
+                                  if (chosen) {
+                                    setBuildSlot(pickerSlot, prod, chosen.condition === "USED" ? "USED_ONLY" : "BEST_VALUE", chosen);
+                                    setPickerSlot(null);
+                                    showToast(`Added ${prod.name}`, "emerald");
+                                  }
+                                }}
+                                className="btn-volt px-3 py-1 text-[10px] cursor-pointer"
+                              >
+                                + Select
+                              </button>
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-400 truncate">{prod.description}</div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        {prod.bestNewListing && prod.bestNewListing.priceLocal !== null && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setBuildSlot(pickerSlot, prod, "NEW_ONLY", prod.bestNewListing!);
-                              setPickerSlot(null);
-                              showToast(`Equipped ${prod.name} (Verified New)`, "emerald");
-                            }}
-                            className="rounded-lg border border-emerald-400/35 bg-emerald-500/12 px-2.5 py-1.5 text-right cursor-pointer hover:bg-emerald-500/20"
-                          >
-                            <div className="text-[8px] font-mono uppercase text-emerald-300">Live New</div>
-                            <div className="font-mono text-xs font-bold text-white">
-                              {formatMoney(prod.bestNewListing.priceLocal, prod.bestNewListing.currency)}
-                            </div>
-                          </button>
-                        )}
-                        {prod.bestUsedListing && prod.bestUsedListing.priceLocal !== null && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setBuildSlot(pickerSlot, prod, "USED_ONLY", prod.bestUsedListing!);
-                              setPickerSlot(null);
-                              showToast(`Equipped ${prod.name} (Verified Used)`, "amber");
-                            }}
-                            className="rounded-lg border border-amber-400/35 bg-amber-500/12 px-2.5 py-1.5 text-right cursor-pointer hover:bg-amber-500/20"
-                          >
-                            <div className="text-[8px] font-mono uppercase text-amber-300">Live Used</div>
-                            <div className="font-mono text-xs font-bold text-amber-200">
-                              {formatMoney(prod.bestUsedListing.priceLocal, prod.bestUsedListing.currency)}
-                            </div>
-                          </button>
-                        )}
-                        {!prod.bestNewListing && !prod.bestUsedListing && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const fallbackLink = prod.searchLinks[0];
-                              if (fallbackLink) {
-                                setBuildSlot(pickerSlot, prod, "BEST_VALUE", fallbackLink);
-                                setPickerSlot(null);
-                                showToast(`Equipped ${prod.name} (verify price in Store Compare)`, "cyan");
-                              }
-                            }}
-                            className="rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-3 py-1.5 text-right cursor-pointer hover:bg-cyan-500/20"
-                          >
-                            <div className="text-[8px] font-mono uppercase text-cyan-300">Select Spec</div>
-                            <div className="font-mono text-[11px] font-semibold text-white">
-                              {prod.refMsrpLocal ? `~${formatMoney(prod.refMsrpLocal, regionCfg.currency)} ref.` : "Verify live"}
-                            </div>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))
+                      );
+                    })}
+                  </div>
                 )
               ) : archiveLoading ? (
                 <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 rounded-xl skeleton-shimmer" />)}</div>
               ) : archiveMatches.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-400">Type a keyword to query the 66,778+ docyx/pc-part-dataset archive.</div>
+                <div className="py-10 text-center text-xs text-[#9A9A9E]">Type to search 66,778+ docyx dataset records.</div>
               ) : (
-                archiveMatches.map((row) => {
-                  const link = regionCfg.stores.find((s) => s.domains.includes("PC"))?.searchUrl(row.name) ?? "#";
-                  return (
-                    <div key={row.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.025] px-3.5 py-2.5 text-xs">
+                <div className="space-y-2">
+                  {archiveMatches.map((row) => (
+                    <div key={row.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#09090B] px-4 py-3 text-xs">
                       <div className="min-w-0">
                         <div className="font-medium text-white truncate">{row.name}</div>
-                        <div className="text-[10px] font-mono text-slate-400">
-                          {row.sourceFile} {row.socket ? `· ${row.socket}` : ""} {row.ramType ? `· ${row.ramType}` : ""} {row.priceUsd ? `· Ref $${row.priceUsd}` : ""}
-                        </div>
+                        <div className="text-[10px] font-mono text-[#71717A]">{row.sourceFile} {row.socket ? `· ${row.socket}` : ""} {row.priceUsd ? `· Ref $${row.priceUsd}` : ""}</div>
                       </div>
-                      <a
-                        href={link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 rounded-lg border border-cyan-400/35 px-2.5 py-1.5 text-[10px] text-cyan-200 hover:bg-cyan-500/12 shrink-0"
-                      >
-                        Search {regionCfg.code} <ExternalLink className="h-3 w-3" />
+                      <a href={regionCfg.stores[0]?.searchUrl(row.name) ?? "#"} target="_blank" rel="noopener noreferrer" className="btn-ghost px-3 py-1.5 text-[10px] shrink-0">
+                        Search <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
-                  );
-                })
+                  ))}
+                </div>
               )}
             </div>
           </div>
@@ -1015,47 +757,19 @@ function BuilderInner() {
 
       {/* Save Build Modal */}
       {saveOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-          onClick={() => setSaveOpen(false)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <form
-            onSubmit={handleSaveBuild}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl glass-panel border border-white/[0.14] p-5 space-y-4"
-          >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" onClick={() => setSaveOpen(false)} role="dialog" aria-modal="true">
+          <form onSubmit={handleSaveBuild} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-3xl bg-[#111113] border border-white/[0.12] p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Share2 className="h-4 w-4 text-cyan-300" />
-                <h3 className="font-display text-base font-bold text-white">Save &amp; Share Build</h3>
+                <Share2 className="h-4 w-4 text-[#D4FF3A]" />
+                <h3 className="font-display text-base font-bold text-[#F5F4F0]">Save Build to D1</h3>
               </div>
-              <button type="button" onClick={() => setSaveOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
-                <X className="h-4 w-4" />
-              </button>
+              <button type="button" onClick={() => setSaveOpen(false)} className="text-[#9A9A9E] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
             </div>
-            <input
-              required
-              minLength={2}
-              value={buildName}
-              onChange={(e) => setBuildName(e.target.value)}
-              placeholder="e.g., ₹65K 1080p Streaming & Ollama Hybrid"
-              className="w-full rounded-lg border border-white/[0.12] bg-black/40 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
-            />
-            <textarea
-              rows={2}
-              value={buildNotes}
-              onChange={(e) => setBuildNotes(e.target.value)}
-              placeholder="Notes (optional)"
-              className="w-full rounded-lg border border-white/[0.12] bg-black/40 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none resize-none"
-            />
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full rounded-xl bg-cyan-400 px-4 py-2.5 text-xs font-bold text-[#07090F] hover:bg-cyan-300 disabled:opacity-60 cursor-pointer"
-            >
-              {saving ? "Saving to DB…" : "Save Build & Generate Share Link"}
+            <input required minLength={2} value={buildName} onChange={(e) => setBuildName(e.target.value)} placeholder="e.g., 1080p Hybrid Rig" className="w-full rounded-xl border border-white/[0.12] bg-[#09090B] px-3.5 py-2.5 text-xs text-white focus:border-[#D4FF3A] focus:outline-none" />
+            <textarea rows={2} value={buildNotes} onChange={(e) => setBuildNotes(e.target.value)} placeholder="Notes (optional)" className="w-full rounded-xl border border-white/[0.12] bg-[#09090B] px-3.5 py-2.5 text-xs text-white focus:border-[#D4FF3A] focus:outline-none resize-none" />
+            <button type="submit" disabled={saving} className="btn-volt w-full h-11 text-xs cursor-pointer">
+              {saving ? "Saving…" : "Save & Generate Share Link"}
             </button>
           </form>
         </div>
@@ -1066,7 +780,7 @@ function BuilderInner() {
 
 export default function BuilderPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-[1440px] px-6 py-12"><div className="h-96 rounded-2xl skeleton-shimmer" /></div>}>
+    <Suspense fallback={<div className="mx-auto max-w-[1440px] px-8 py-12"><div className="h-96 rounded-3xl skeleton-shimmer" /></div>}>
       <BuilderInner />
     </Suspense>
   );

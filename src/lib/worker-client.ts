@@ -68,6 +68,7 @@ export interface LiveVerifiedListingDTO {
   priceLocal: number;
   currency: string;
   exactUrl: string;
+  imageUrl?: string | null;
   inStock: boolean;
   source: string;
   verifiedAt: string;

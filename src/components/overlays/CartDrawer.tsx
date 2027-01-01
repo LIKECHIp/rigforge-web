@@ -33,14 +33,14 @@ export function CartDrawer() {
     0
   );
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
-      onClick={() => setOpen(false)}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Unified Multi-Store Cart"
-    >
+    return (
+      <div
+        className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+        onClick={() => setOpen(false)}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Unified Multi-Store Cart"
+      >
       <div
         className="flex h-full w-full max-w-md flex-col border-l border-white/[0.1] bg-[#090D16]/96 shadow-2xl backdrop-blur-2xl"
         onClick={(e) => e.stopPropagation()}
@@ -91,8 +91,13 @@ export function CartDrawer() {
               const dm = domainMeta(item.domain);
               return (
                 <div key={item.id} className="rounded-xl glass-subtle p-3.5 space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                  <div className="flex items-start gap-3">
+                    {item.imageUrl && (
+                      <div className="h-12 w-12 shrink-0 rounded-lg overflow-hidden bg-[#F5F5F3] border border-white/[0.08]">
+                        <img src={item.imageUrl} alt={item.name} className="h-full w-full object-contain p-0.5" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5 mb-1">
                         <span
                           className="rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#07090F]"

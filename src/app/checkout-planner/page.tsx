@@ -9,14 +9,12 @@ import {
   Calculator,
   Printer,
   Copy,
-  CheckCircle2,
   Trash2,
-  Calendar,
-  CreditCard,
   ShieldCheck,
 } from "lucide-react";
 import { useRigforgeStore } from "@/lib/store";
-import { calcEmi, conditionMeta, domainMeta, formatMoney } from "@/lib/format";
+import { calcEmi, conditionMeta, formatMoney } from "@/lib/format";
+import { getCategoryFallbackImage } from "@/lib/media";
 import { getRegionConfig, paymentMethodLabel } from "@/lib/regions";
 import type { CartItem } from "@/lib/types";
 
@@ -50,7 +48,6 @@ export default function CheckoutPlannerPage() {
     setMounted(true);
   }, []);
 
-  // Sync cart & checklist to DB (guest or logged-in) silently when changed
   useEffect(() => {
     if (!mounted) return;
     const t = window.setTimeout(() => {
@@ -93,251 +90,123 @@ export default function CheckoutPlannerPage() {
     return Array.from(map.values()).sort((a, b) => a.maxDays - b.maxDays);
   }, [cart]);
 
-  const unverifiedItemsCount = cart.filter((it) => !it.verified || it.unitPrice === null).length;
-
   const regionCfg = getRegionConfig(region);
   const currency = cart[0]?.currency ?? regionCfg.currency;
+  const unverifiedItemsCount = cart.filter((it) => !it.verified || it.unitPrice === null).length;
   const grandSubtotal = groups.reduce((s, g) => s + g.subtotal, 0);
   const grandShipping = groups.reduce((s, g) => s + g.shipping, 0);
   const grandTotal = grandSubtotal + grandShipping;
-  const maxTimelineDays = Math.max(7, ...groups.map((g) => g.maxDays), 1);
-
   const emi = calcEmi(grandTotal, emiMonths, emiMode === "no-cost" ? 0 : 15);
-  const orderedCount = cart.filter((it) => checklist[it.id]?.ordered).length;
-  const shippedCount = cart.filter((it) => checklist[it.id]?.shipped).length;
   const deliveredCount = cart.filter((it) => checklist[it.id]?.delivered).length;
 
-  const handleCopyMarkdownPlan = () => {
-    const lines = [
-      `# RIGFORGE Procurement Plan (${regionCfg.name} · ${currency})`,
-      `Grand Total: ${formatMoney(grandTotal, currency)} (${cart.length} items across ${groups.length} stores)`,
-      "",
-    ];
+  const handleCopy = () => {
+    const lines = [`# RIGFORGE Order Board (${regionCfg.name})`, `Verified Total: ${formatMoney(grandTotal, currency)}`, ""];
     for (const g of groups) {
-      lines.push(`## ${g.storeName} (${g.storeType}) — ${g.deliveryLabel}`);
+      lines.push(`## ${g.storeName} (${g.deliveryLabel})`);
       for (const it of g.items) {
-        const st = checklist[it.id];
-        const mark = st?.delivered ? "[Delivered]" : st?.shipped ? "[Shipped]" : st?.ordered ? "[Ordered]" : "[Pending]";
-        const priceStr = it.verified && it.unitPrice !== null ? formatMoney(it.unitPrice * it.quantity, it.currency) : "Verify live on store";
-        lines.push(`- ${mark} ${it.name} (${it.condition}) x${it.quantity} — ${priceStr} · ${it.url}`);
+        lines.push(`- ${it.name} (${it.condition}) — ${it.verified && it.unitPrice !== null ? formatMoney(it.unitPrice * it.quantity, it.currency) : "Verify live"} · ${it.url}`);
       }
-      lines.push("");
     }
     navigator.clipboard.writeText(lines.join("\n"));
-    showToast("Procurement plan copied as Markdown!", "emerald");
+    showToast("Order plan copied!", "emerald");
   };
 
   if (!mounted) {
-    return (
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-10 space-y-4">
-        <div className="h-24 rounded-2xl skeleton-shimmer" />
-        <div className="h-72 rounded-2xl skeleton-shimmer" />
-      </div>
-    );
+    return <div className="mx-auto max-w-[1440px] px-8 py-10"><div className="h-72 rounded-3xl skeleton-shimmer" /></div>;
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-8 space-y-6">
-      {/* Header */}
+    <div className="mx-auto max-w-[1440px] px-5 sm:px-8 py-10 space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-cyan-500/12 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-200">
-            <ShoppingBag className="h-3.5 w-3.5" /> Zero-Mess Multi-Store Procurement
-          </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-white print-dark-text">
-            Smart Checkout Planner
+        <div className="space-y-1.5">
+          <div className="mono-label text-[#D4FF3A]">MULTI-STORE ORDER BOARD</div>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-[-0.04em] text-[#F5F4F0] print-dark-text">
+            Checkout Planner.
           </h1>
-          <p className="text-sm text-slate-300 max-w-2xl print-dark-text">
-            Automatically grouped by Store &amp; Marketplace with payment badges, interactive EMI calculator, synchronized arrival timeline, and tracked Ordered / Shipped / Delivered checklist.
-          </p>
+          <p className="text-sm text-[#9A9A9E]">Grouped cleanly by retailer with real product photos, payment badges, EMI breakdown, and order tracking.</p>
         </div>
-
-        <div className="flex flex-wrap gap-2 no-print">
-          <button
-            type="button"
-            onClick={handleCopyMarkdownPlan}
-            disabled={cart.length === 0}
-            className="flex items-center gap-1.5 rounded-xl border border-white/[0.14] bg-white/[0.04] px-3.5 py-2.5 text-xs font-medium text-slate-200 hover:border-cyan-400/45 disabled:opacity-40 cursor-pointer"
-          >
+        <div className="flex gap-2 no-print">
+          <button type="button" onClick={handleCopy} disabled={cart.length === 0} className="btn-ghost h-10 px-4 text-xs disabled:opacity-40 cursor-pointer">
             <Copy className="h-3.5 w-3.5" /> Copy Markdown
           </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            disabled={cart.length === 0}
-            className="flex items-center gap-1.5 rounded-xl bg-cyan-400 px-4 py-2.5 text-xs font-bold text-[#07090F] hover:bg-cyan-300 disabled:opacity-40 cursor-pointer"
-          >
-            <Printer className="h-3.5 w-3.5" /> Export PDF Plan
+          <button type="button" onClick={() => window.print()} disabled={cart.length === 0} className="btn-volt h-10 px-5 text-xs disabled:opacity-40 cursor-pointer">
+            <Printer className="h-3.5 w-3.5" /> Print / PDF
           </button>
         </div>
       </div>
 
       {cart.length === 0 ? (
-        <div className="rounded-3xl glass-panel p-14 text-center space-y-4">
-          <ShoppingBag className="mx-auto h-12 w-12 text-slate-600" />
-          <h2 className="font-display text-xl font-bold text-white">No items in your procurement roadmap yet</h2>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Add PC components from the Builder, Laptops, or Mobile Phones — even a mix of New and Pre-Owned stores — and RIGFORGE organizes every order right here.
-          </p>
-          <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-            <Link href="/builder" className="rounded-xl bg-cyan-400 px-4 py-2.5 text-xs font-bold text-[#07090F]">Open PC Builder</Link>
-            <Link href="/laptops" className="rounded-xl border border-amber-400/35 bg-amber-500/12 px-4 py-2.5 text-xs font-semibold text-amber-200">Browse Laptops</Link>
-            <Link href="/phones" className="rounded-xl border border-emerald-400/35 bg-emerald-500/12 px-4 py-2.5 text-xs font-semibold text-emerald-200">Browse Phones</Link>
+        <div className="rounded-3xl bg-[#111113] border border-white/[0.08] p-16 text-center space-y-4">
+          <ShoppingBag className="mx-auto h-10 w-10 text-[#52525B]" />
+          <h2 className="font-display text-xl font-bold text-[#F5F4F0]">Your Bag is empty</h2>
+          <p className="text-xs text-[#9A9A9E] max-w-sm mx-auto">Add parts from the Builder, Laptops, or Phones to generate your store-by-store checkout invoice.</p>
+          <div className="flex justify-center gap-2 pt-2">
+            <Link href="/builder" className="btn-volt h-10 px-5 text-xs">Open Builder</Link>
+            <Link href="/phones" className="btn-ghost h-10 px-5 text-xs">Browse Phones</Link>
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-          {/* Left: Store Groups + Arrival Timeline */}
-          <div className="xl:col-span-8 space-y-6">
-            {/* Synchronized Arrival Timeline */}
-            <section className="rounded-2xl glass-panel p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-cyan-300" />
-                  <h2 className="font-display text-base font-bold text-white print-dark-text">
-                    Synchronized Arrival Timeline
-                  </h2>
-                </div>
-                <span className="font-mono text-[11px] text-emerald-300">
-                  Estimated Build Day: Day {Math.max(...groups.map((g) => g.maxDays), 1)}
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {groups.map((g) => {
-                  const leftPct = Math.min(92, (g.minDays / maxTimelineDays) * 100);
-                  const widthPct = Math.max(10, ((Math.max(g.maxDays, g.minDays + 0.6) - g.minDays) / maxTimelineDays) * 100);
-                  return (
-                    <div key={g.storeKey} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-200 print-dark-text">
-                          {g.storeName}{" "}
-                          <span className="font-mono text-[10px] text-slate-400">({g.items.length} item{g.items.length === 1 ? "" : "s"})</span>
-                        </span>
-                        <span className="font-mono text-[11px] text-slate-300">{g.deliveryLabel}</span>
-                      </div>
-                      <div className="relative h-3.5 rounded-full bg-white/[0.06] overflow-hidden">
-                        <div
-                          className="absolute top-0 bottom-0 rounded-full"
-                          style={{
-                            left: `${leftPct}%`,
-                            width: `${Math.min(100 - leftPct, widthPct)}%`,
-                            background: g.storeType === "USED" ? "linear-gradient(90deg, #FFB020, #F97316)" : "linear-gradient(90deg, #00E5FF, #10B981)",
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-                <div className="flex justify-between font-mono text-[10px] text-slate-500 pt-1">
-                  <span>Day 0 (Order)</span>
-                  <span>Day {Math.round(maxTimelineDays / 2)}</span>
-                  <span>Day {maxTimelineDays} (Build Ready)</span>
-                </div>
-              </div>
-            </section>
-
-            {/* Grouped Store Procurement Cards */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+          {/* Left: Store Invoice Cards */}
+          <div className="xl:col-span-8 space-y-5">
             {groups.map((g) => (
-              <section key={g.storeKey} className="rounded-2xl glass-panel p-5 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-3.5">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-lg font-bold text-white print-dark-text">{g.storeName}</h3>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold ${
-                          g.storeType === "USED"
-                            ? "border-amber-400/35 bg-amber-500/12 text-amber-300"
-                            : "border-emerald-400/35 bg-emerald-500/12 text-emerald-300"
-                        }`}
-                      >
-                        {g.storeType === "USED" ? "Pre-Owned Marketplace" : "Authorized New Store"}
-                      </span>
+              <section key={g.storeKey} className="rounded-3xl bg-[#111113] border border-white/[0.09] overflow-hidden">
+                <div className="px-6 py-4 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-[#151518]">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-display text-lg font-bold text-[#F5F4F0] print-dark-text">{g.storeName}</h2>
+                      <span className="rounded-full bg-white/[0.07] px-2.5 py-0.5 font-mono text-[9px] text-[#D4D4D8]">{g.storeType}</span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                      <span className="flex items-center gap-1"><Truck className="h-3.5 w-3.5 text-cyan-300" /> {g.deliveryLabel}</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {g.paymentMethods.map((pm) => (
-                        <span key={pm} className="rounded-md border border-white/[0.09] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-slate-200">
-                          {paymentMethodLabel(pm)}
-                        </span>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#9A9A9E]">
+                      <span className="flex items-center gap-1"><Truck className="h-3 w-3" /> {g.deliveryLabel}</span>
+                      {g.paymentMethods.slice(0, 4).map((pm) => (
+                        <span key={pm} className="rounded bg-[#09090B] px-1.5 py-0.5 font-mono text-[9px] text-[#A1A1AA]">{paymentMethodLabel(pm)}</span>
                       ))}
                     </div>
                   </div>
-
-                  <div className="text-right">
-                    <div className="font-mono text-lg font-bold text-white print-dark-text">
-                      {formatMoney(g.subtotal + g.shipping, g.currency)}
-                    </div>
-                    <div className="font-mono text-[10px] text-slate-400">
-                      Items {formatMoney(g.subtotal, g.currency)} · Ship {g.shipping === 0 ? "Free" : formatMoney(g.shipping, g.currency)}
-                    </div>
+                  <div className="font-display text-xl font-bold text-[#F5F4F0] tabular-nums print-dark-text">
+                    {formatMoney(g.subtotal + g.shipping, g.currency)}
                   </div>
                 </div>
 
-                {/* Guided Checkout Items + Ordered/Shipped/Delivered checkboxes */}
-                <div className="space-y-2.5">
+                <div className="divide-y divide-white/[0.06]">
                   {g.items.map((it) => {
                     const st = checklist[it.id] ?? { ordered: false, shipped: false, delivered: false };
                     const cond = conditionMeta(it.condition);
-                    const dm = domainMeta(it.domain);
+                    const imgSrc = it.imageUrl || getCategoryFallbackImage(it.domain, it.category);
+                    const isRemote = Boolean(it.imageUrl && /^https?:\/\//i.test(it.imageUrl));
                     return (
-                      <div key={it.id} className="rounded-xl border border-white/[0.08] bg-black/25 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span
-                              className="rounded px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#07090F]"
-                              style={{ backgroundColor: dm.accent }}
-                            >
-                              {dm.short}
-                            </span>
-                            <span className={`rounded-full border px-1.5 py-0.5 font-mono text-[9px] ${cond.className}`}>
-                              {cond.label}
-                            </span>
-                            <span className="font-mono text-[10px] text-slate-400">x{it.quantity}</span>
+                      <div key={it.id} className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <div className={`h-14 w-14 rounded-xl overflow-hidden border border-white/[0.08] shrink-0 ${isRemote ? "bg-[#F5F5F3]" : "bg-[#18181B]"}`}>
+                            <img src={imgSrc} alt={it.name} className={`h-full w-full ${isRemote ? "object-contain p-1" : "object-cover"}`} />
                           </div>
-                          <div className="font-medium text-sm text-white print-dark-text">{it.name}</div>
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] ${cond.className}`}>{cond.short}</span>
+                              <span className="font-mono text-[10px] text-[#71717A]">×{it.quantity}</span>
+                            </div>
+                            <div className="font-display text-sm font-semibold text-[#F5F4F0] truncate print-dark-text">{it.name}</div>
+                            <div className="flex items-center gap-3 text-[11px] text-[#9A9A9E]">
+                              {(["ordered", "shipped", "delivered"] as const).map((stage) => (
+                                <label key={stage} className="flex items-center gap-1 cursor-pointer capitalize">
+                                  <input type="checkbox" checked={st[stage]} onChange={() => toggleChecklistStage(it.id, stage)} className="accent-[#D4FF3A]" />
+                                  <span className={st[stage] ? "text-[#D4FF3A]" : ""}>{stage}</span>
+                                </label>
+                              ))}
+                            </div>
+                          </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-3 shrink-0">
-                          {/* Step-by-step checkboxes */}
-                          <div className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[11px]">
-                            {(["ordered", "shipped", "delivered"] as const).map((stage) => (
-                              <label key={stage} className="flex items-center gap-1.5 cursor-pointer capitalize text-slate-300">
-                                <input
-                                  type="checkbox"
-                                  checked={st[stage]}
-                                  onChange={() => toggleChecklistStage(it.id, stage)}
-                                  className="accent-emerald-400"
-                                />
-                                <span className={st[stage] ? "text-emerald-300 font-medium" : ""}>{stage}</span>
-                              </label>
-                            ))}
-                          </div>
-
-                          <span className={`font-mono text-sm font-bold min-w-[84px] text-right ${it.verified && it.unitPrice !== null ? "text-white" : "text-amber-300"}`}>
-                            {it.verified && it.unitPrice !== null
-                              ? formatMoney(it.unitPrice * it.quantity, it.currency)
-                              : "Verify live"}
+                        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                          <span className={`font-mono text-sm font-bold tabular-nums ${it.verified && it.unitPrice !== null ? "text-[#F5F4F0]" : "text-amber-400"}`}>
+                            {it.verified && it.unitPrice !== null ? formatMoney(it.unitPrice * it.quantity, it.currency) : "Verify live"}
                           </span>
-
-                          <a
-                            href={it.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 rounded-lg bg-cyan-400/15 border border-cyan-400/35 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-400/25 no-print"
-                          >
-                            Checkout <ExternalLink className="h-3 w-3" />
+                          <a href={it.url} target="_blank" rel="noopener noreferrer" className="btn-volt h-8 px-3 text-[11px] no-print">
+                            Buy <ExternalLink className="h-3 w-3" />
                           </a>
-
-                          <button
-                            type="button"
-                            onClick={() => removeFromCart(it.id)}
-                            className="text-slate-500 hover:text-rose-400 p-1 cursor-pointer no-print"
-                            aria-label={`Remove ${it.name}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
+                          <button type="button" onClick={() => removeFromCart(it.id)} className="text-[#71717A] hover:text-red-400 cursor-pointer no-print" aria-label="Remove item">
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
                       </div>
@@ -348,121 +217,50 @@ export default function CheckoutPlannerPage() {
             ))}
           </div>
 
-          {/* Right: Summary + Interactive EMI Calculator + Progress */}
-          <aside className="xl:col-span-4 space-y-4 xl:sticky xl:top-20">
-            <div className="rounded-2xl glass-panel p-5 space-y-4">
-              <div className="flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-cyan-300" />
-                <h2 className="font-display text-base font-bold text-white">Order Summary</h2>
+          {/* Right: Summary Invoice */}
+          <aside className="xl:col-span-4 space-y-5 xl:sticky xl:top-24">
+            <div className="rounded-3xl bg-[#111113] border border-white/[0.09] p-6 space-y-5">
+              <div className="mono-label text-[#9A9A9E]">Invoice Summary</div>
+              <div className="space-y-2.5 text-xs border-b border-white/[0.08] pb-4">
+                <div className="flex justify-between text-[#9A9A9E]"><span>Stores</span><span className="font-mono text-white">{groups.length}</span></div>
+                <div className="flex justify-between text-[#9A9A9E]"><span>Delivered</span><span className="font-mono text-emerald-400">{deliveredCount}/{cart.length}</span></div>
+                <div className="flex justify-between text-[#9A9A9E]"><span>Shipping</span><span className="font-mono text-white">{grandShipping === 0 ? "Free" : formatMoney(grandShipping, currency)}</span></div>
               </div>
-
-              <div className="space-y-2 text-xs border-b border-white/[0.08] pb-3">
-                <div className="flex justify-between text-slate-400">
-                  <span>Stores to checkout</span>
-                  <span className="font-mono text-white">{groups.length}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Items subtotal</span>
-                  <span className="font-mono text-white">{formatMoney(grandSubtotal, currency)}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Estimated shipping</span>
-                  <span className="font-mono text-white">{grandShipping === 0 ? "Free" : formatMoney(grandShipping, currency)}</span>
-                </div>
-                <div className="flex justify-between text-base font-bold text-white pt-2 border-t border-white/[0.08]">
-                  <span>Verified Total</span>
-                  <span className="font-mono text-cyan-300">{formatMoney(grandTotal, currency)}</span>
-                </div>
+              <div>
+                <div className="mono-label text-[#71717A]">Verified Total ({currency})</div>
+                <div className="font-display text-4xl font-bold text-[#F5F4F0] tabular-nums mt-1">{formatMoney(grandTotal, currency)}</div>
                 {unverifiedItemsCount > 0 && (
-                  <div className="text-[10px] font-mono text-amber-300 pt-1">
-                    {unverifiedItemsCount} item{unverifiedItemsCount === 1 ? "" : "s"} unverified — open retailer links to confirm live pricing.
-                  </div>
+                  <div className="font-mono text-[10px] text-amber-400 mt-1">+{unverifiedItemsCount} unverified item(s) — check live on retailer.</div>
                 )}
-              </div>
-
-              {/* Procurement Progress */}
-              <div className="space-y-2">
-                <div className="flex justify-between text-[11px] font-mono text-slate-300">
-                  <span className="flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Checklist Progress</span>
-                  <span>{deliveredCount}/{cart.length} delivered</span>
-                </div>
-                <div className="grid grid-cols-3 gap-2 text-center font-mono text-[10px]">
-                  <div className="rounded-lg bg-white/[0.04] border border-white/[0.07] py-2">
-                    <div className="text-sm font-bold text-cyan-300">{orderedCount}</div>
-                    <div className="text-slate-400">Ordered</div>
-                  </div>
-                  <div className="rounded-lg bg-white/[0.04] border border-white/[0.07] py-2">
-                    <div className="text-sm font-bold text-amber-300">{shippedCount}</div>
-                    <div className="text-slate-400">Shipped</div>
-                  </div>
-                  <div className="rounded-lg bg-white/[0.04] border border-white/[0.07] py-2">
-                    <div className="text-sm font-bold text-emerald-300">{deliveredCount}</div>
-                    <div className="text-slate-400">Delivered</div>
-                  </div>
-                </div>
               </div>
             </div>
 
-            {/* Interactive Monthly EMI Calculator */}
-            <div className="rounded-2xl glass-panel p-5 space-y-4">
-              <div className="flex items-center gap-2">
-                <Calculator className="h-4 w-4 text-amber-300" />
-                <h2 className="font-display text-base font-bold text-white">Interactive EMI Calculator</h2>
+            <div className="rounded-3xl bg-[#111113] border border-white/[0.09] p-6 space-y-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#F5F4F0]">
+                <Calculator className="h-4 w-4 text-[#D4FF3A]" /> EMI Estimator
               </div>
-
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-white/[0.09] bg-black/30 p-0.5 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setEmiMode("no-cost")}
-                  className={`rounded-md py-1.5 font-medium cursor-pointer ${emiMode === "no-cost" ? "bg-emerald-400/20 text-emerald-200" : "text-slate-400"}`}
-                >
-                  No-Cost EMI (0%)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEmiMode("standard")}
-                  className={`rounded-md py-1.5 font-medium cursor-pointer ${emiMode === "standard" ? "bg-amber-400/20 text-amber-200" : "text-slate-400"}`}
-                >
-                  Standard (~15%)
-                </button>
+              <div className="grid grid-cols-2 gap-1 rounded-full bg-[#09090B] p-1 text-xs">
+                <button type="button" onClick={() => setEmiMode("no-cost")} className={`rounded-full py-1.5 cursor-pointer ${emiMode === "no-cost" ? "bg-[#F5F4F0] text-[#09090B] font-semibold" : "text-[#9A9A9E]"}`}>No-Cost 0%</button>
+                <button type="button" onClick={() => setEmiMode("standard")} className={`rounded-full py-1.5 cursor-pointer ${emiMode === "standard" ? "bg-[#F5F4F0] text-[#09090B] font-semibold" : "text-[#9A9A9E]"}`}>~15% p.a.</button>
               </div>
-
               <div className="grid grid-cols-4 gap-1.5">
                 {([3, 6, 9, 12] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setEmiMonths(m)}
-                    className={`rounded-lg border py-2 font-mono text-xs transition cursor-pointer ${
-                      emiMonths === m
-                        ? "border-cyan-400/50 bg-cyan-500/18 text-cyan-200 font-bold"
-                        : "border-white/[0.09] bg-white/[0.03] text-slate-300 hover:text-white"
-                    }`}
-                  >
+                  <button key={m} type="button" onClick={() => setEmiMonths(m)} className={`rounded-full py-1.5 font-mono text-xs cursor-pointer border ${emiMonths === m ? "border-[#D4FF3A] bg-[#D4FF3A] text-[#09090B] font-bold" : "border-white/[0.1] text-[#D4D4D8]"}`}>
                     {m}m
                   </button>
                 ))}
               </div>
-
-              <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/[0.07] p-4 text-center space-y-1">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-200/80">
-                  Estimated Monthly Payment
+              <div className="rounded-2xl bg-[#09090B] border border-white/[0.07] p-4 text-center">
+                <div className="font-display text-2xl font-bold text-[#F5F4F0] tabular-nums">
+                  {formatMoney(emi.monthly, currency)}<span className="text-xs font-normal text-[#71717A]">/mo</span>
                 </div>
-                <div className="font-mono text-2xl font-bold text-white">
-                  {formatMoney(emi.monthly, currency)}
-                  <span className="text-xs font-normal text-slate-400"> /mo</span>
-                </div>
-                <div className="font-mono text-[10px] text-slate-400">
-                  Total {formatMoney(emi.totalPayable, currency)} · Interest {formatMoney(emi.interest, currency)}
-                </div>
+                <div className="font-mono text-[10px] text-[#71717A] mt-0.5">Interest: {formatMoney(emi.interest, currency)}</div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-amber-400/25 bg-amber-500/[0.06] p-4 flex items-start gap-2.5 text-[11px] text-amber-100/85">
-              <ShieldCheck className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
-              <span>
-                Ordering from OLX / Facebook Marketplace? Complete local cash inspection using our checklist in <Link href="/support" className="underline text-amber-200">/support</Link> before confirming payment.
-              </span>
+            <div className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-4 flex gap-2.5 text-[11px] text-amber-200/90">
+              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>Always stress-test used parts &amp; check IMEI before paying. Guides live in <Link href="/support" className="underline text-[#D4FF3A]">/support</Link>.</span>
             </div>
           </aside>
         </div>

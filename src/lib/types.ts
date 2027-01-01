@@ -111,6 +111,7 @@ export interface StoreListingDTO {
   deliveryLabel: string;
   paymentMethods: PaymentMethod[];
   url: string;
+  imageUrl?: string | null;
   inStock: boolean;
   sellerRating: number;
   isLive: boolean;
@@ -163,6 +164,7 @@ export interface ProductDTO {
   bestNewListing?: StoreListingDTO | null;
   bestUsedListing?: StoreListingDTO | null;
   bestOverallListing?: StoreListingDTO | null;
+  primaryImageUrl?: string | null;
 }
 
 export interface BuilderSlotEntry {
@@ -219,6 +221,7 @@ export interface CartItem {
   deliveryLabel: string;
   paymentMethods: PaymentMethod[];
   url: string;
+  imageUrl?: string | null;
   sellerRating: number;
   verified: boolean;
   verifiedAt?: string | null;
@@ -291,6 +294,7 @@ export interface ChatVerifiedQuote {
   priceLocal: number;
   currency: string;
   exactUrl: string;
+  imageUrl?: string | null;
   inStock: boolean;
   source: string;
   verifiedAt: string;

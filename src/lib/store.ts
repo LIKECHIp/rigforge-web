@@ -118,6 +118,7 @@ function makeCartItem(product: ProductDTO, listing: StoreListingDTO, qty = 1): C
     deliveryLabel: listing.deliveryLabel,
     paymentMethods: listing.paymentMethods,
     url: listing.url,
+    imageUrl: listing.imageUrl ?? product.primaryImageUrl ?? null,
     sellerRating: listing.sellerRating,
     verified: Boolean(listing.verified && listing.priceLocal !== null),
     verifiedAt: listing.verifiedAt ?? null,
