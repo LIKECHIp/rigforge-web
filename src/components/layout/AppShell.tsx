@@ -138,8 +138,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Floating AI Tech Architect quick launcher (elevated slightly on mobile so cards stay tappable) */}
-      {mounted && pathname !== "/ai-advisor" && (
+      {/* Floating AI Tech Architect quick launcher (hidden on Builder & AI Advisor so slot cards stay completely unobstructed) */}
+      {mounted && pathname !== "/ai-advisor" && pathname !== "/builder" && (
         <button
           type="button"
           onClick={() => setAiDrawerOpen(true)}

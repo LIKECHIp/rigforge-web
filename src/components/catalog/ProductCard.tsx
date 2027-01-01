@@ -163,15 +163,16 @@ export function ProductCard({ product, actionLabel, onPrimaryAction }: ProductCa
           </p>
         </div>
 
-        {/* Specs tags */}
-        <div className="flex flex-wrap gap-1.5">
+        {/* Scannable 2-column micro-spec grid (Dribbble + BuildCores hardware card anatomy) */}
+        <div className="grid grid-cols-2 gap-1.5">
           {Object.entries(product.specs).slice(0, 4).map(([k, v]) => (
-            <span
+            <div
               key={k}
-              className="rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-slate-300"
+              className="rounded-lg border border-white/[0.06] bg-white/[0.025] px-2.5 py-1.5 flex items-center justify-between gap-2 min-w-0"
             >
-              <span className="text-slate-500">{k}:</span> {String(v)}
-            </span>
+              <span className="font-mono text-[9px] uppercase tracking-wider text-slate-500 truncate">{k}</span>
+              <span className="font-mono text-[10px] font-medium text-slate-100 tabular-nums truncate">{String(v)}</span>
+            </div>
           ))}
         </div>
 
@@ -206,7 +207,7 @@ export function ProductCard({ product, actionLabel, onPrimaryAction }: ProductCa
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-lg border border-emerald-400/20 bg-emerald-500/[0.06] px-2.5 py-1.5">
               <div className="text-[9px] font-mono uppercase tracking-wider text-emerald-300">Verified New</div>
-              <div className="font-mono text-sm font-bold text-white">
+              <div className="font-mono text-sm font-bold text-white tabular-nums">
                 {bestNew?.priceLocal != null ? formatMoney(bestNew.priceLocal, bestNew.currency) : "—"}
               </div>
               <div className="text-[10px] text-slate-400 truncate">
@@ -215,7 +216,7 @@ export function ProductCard({ product, actionLabel, onPrimaryAction }: ProductCa
             </div>
             <div className="rounded-lg border border-amber-400/20 bg-amber-500/[0.05] px-2.5 py-1.5">
               <div className="text-[9px] font-mono uppercase tracking-wider text-amber-300">Verified Used</div>
-              <div className="font-mono text-sm font-bold text-amber-200">
+              <div className="font-mono text-sm font-bold text-amber-200 tabular-nums">
                 {bestUsed?.priceLocal != null ? formatMoney(bestUsed.priceLocal, bestUsed.currency) : "—"}
               </div>
               <div className="text-[10px] text-slate-400 truncate">

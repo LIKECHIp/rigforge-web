@@ -78,6 +78,7 @@ function BuilderInner() {
   const [buildName, setBuildName] = useState("");
   const [buildNotes, setBuildNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [peripheralsOpen, setPeripheralsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -364,6 +365,7 @@ function BuilderInner() {
 
   const coreSlots = PC_SLOTS.filter((s) => s.group === "core");
   const peripheralSlots = PC_SLOTS.filter((s) => s.group === "peripheral");
+  const peripheralSelectedCount = mounted ? peripheralSlots.filter((s) => Boolean(build[s.key])).length : 0;
 
   const renderSlotRow = (slot: (typeof PC_SLOTS)[number]) => {
     const disp = mounted ? getActiveEntryDisplay(slot.key) : null;
@@ -558,23 +560,94 @@ function BuilderInner() {
         </div>
       </div>
 
+      {/* Sticky 4-Pill Telemetry Strip (BuildCores-inspired persistent constraint header) */}
+      <div className="sticky top-16 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 bg-[#090A0C]/88 backdrop-blur-xl border-y border-white/[0.08]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div className="rounded-lg border border-white/[0.09] bg-[#111318] px-3 py-1.5 flex items-center gap-2">
+              <span className="font-mono text-[9px] uppercase tracking-wider text-slate-400">Verified</span>
+              <span className="font-mono text-xs font-bold text-emerald-300 tabular-nums">
+                {formatMoney(totalPrice, regionCfg.currency)}
+              </span>
+              {unverifiedCount > 0 && (
+                <span className="font-mono text-[9px] text-amber-300">+{unverifiedCount} unv.</span>
+              )}
+            </div>
+
+            <div className={`rounded-lg border px-3 py-1.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold ${
+              compat.status === "incompatible"
+                ? "border-rose-400/45 bg-rose-500/12 text-rose-200"
+                : compat.status === "warning"
+                  ? "border-amber-400/40 bg-amber-500/12 text-amber-200"
+                  : "border-emerald-400/35 bg-emerald-500/12 text-emerald-200"
+            }`}>
+              {compat.status === "incompatible" ? <XCircle className="h-3.5 w-3.5" /> : compat.status === "warning" ? <AlertTriangle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+              <span>{compat.status === "compatible" ? "Compatible" : compat.status === "warning" ? "Notices" : "Conflict"}</span>
+              <span className="opacity-70">{compat.checksPassed}/{compat.totalChecks}</span>
+            </div>
+
+            <div className="rounded-lg border border-white/[0.09] bg-[#111318] px-3 py-1.5 flex items-center gap-1.5 font-mono text-[10px] text-slate-200 tabular-nums">
+              <Zap className="h-3 w-3 text-amber-300" />
+              <span>{compat.estimatedWattage}W</span>
+              {compat.psuWattage ? <span className="text-slate-500">/ {compat.psuWattage}W</span> : null}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSaveOpen(true)}
+              className="rounded-lg border border-white/[0.12] bg-[#111318] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:border-cyan-400/45 cursor-pointer flex items-center gap-1"
+            >
+              <Save className="h-3 w-3 text-cyan-300" /> Save
+            </button>
+            <button
+              type="button"
+              onClick={handleAddBuildToCart}
+              className="rounded-lg bg-cyan-400 px-3 py-1.5 text-[11px] font-bold text-[#090A0C] hover:bg-cyan-300 cursor-pointer flex items-center gap-1"
+            >
+              <ShoppingCart className="h-3 w-3" /> Checkout
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* Main Split Layout */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Left: 18 Slots */}
-        <div className="xl:col-span-8 space-y-6">
+        {/* Left: 18 Slots (Core expanded, Peripherals collapsible accordion — Monty Hayton pattern) */}
+        <div className="xl:col-span-8 space-y-5">
           <section className="rounded-2xl glass-panel p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-white">Core System Architecture (9 Slots)</h2>
-              <span className="font-mono text-[11px] text-slate-400">
+              <span className="font-mono text-[11px] text-slate-400 tabular-nums">
                 {selectedCount} / {PC_SLOTS.length} populated
               </span>
             </div>
-            <div className="space-y-2.5">{coreSlots.map(renderSlotRow)}</div>
+            <div className="space-y-2">{coreSlots.map(renderSlotRow)}</div>
           </section>
 
-          <section className="rounded-2xl glass-panel p-5 space-y-3">
-            <h2 className="font-display text-lg font-bold text-white">Peripherals &amp; Accessories (9 Slots)</h2>
-            <div className="space-y-2.5">{peripheralSlots.map(renderSlotRow)}</div>
+          <section className="rounded-2xl glass-panel overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setPeripheralsOpen((v) => !v)}
+              className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-white/[0.025] transition cursor-pointer"
+              aria-expanded={peripheralsOpen}
+            >
+              <div className="flex items-center gap-2.5">
+                <h2 className="font-display text-base font-bold text-white">Peripherals &amp; Accessories (9 Slots)</h2>
+                <span className="rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-slate-300 tabular-nums">
+                  {peripheralSelectedCount} selected
+                </span>
+              </div>
+              <span className="font-mono text-[11px] text-cyan-300">
+                {peripheralsOpen ? "Collapse −" : "Expand +"}
+              </span>
+            </button>
+            {peripheralsOpen && (
+              <div className="px-5 pb-5 pt-1 space-y-2 border-t border-white/[0.06]">
+                {peripheralSlots.map(renderSlotRow)}
+              </div>
+            )}
           </section>
         </div>
 
@@ -764,6 +837,28 @@ function BuilderInner() {
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {/* Mini-Build Context Strip (BuildCores pattern: active constraints visible while picking!) */}
+            {(build.cpu || build.motherboard || build.case) && (
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.06] bg-white/[0.02] px-5 py-2 text-[10px] font-mono">
+                <span className="text-slate-500 uppercase tracking-wider mr-1">Active Build:</span>
+                {build.cpu?.product.socket && (
+                  <span className="rounded border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-cyan-200">
+                    Socket: {build.cpu.product.socket}
+                  </span>
+                )}
+                {build.motherboard?.product.ramType && (
+                  <span className="rounded border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-200">
+                    RAM: {build.motherboard.product.ramType}
+                  </span>
+                )}
+                {build.case?.product.maxGpuLengthMm && (
+                  <span className="rounded border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-amber-200">
+                    Max GPU: {build.case.product.maxGpuLengthMm}mm
+                  </span>
+                )}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.07] px-5 py-3">
               <div className="relative flex-1 min-w-[200px]">

@@ -118,7 +118,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#07090F]/82 backdrop-blur-xl no-print">
+    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#090A0C]/86 backdrop-blur-xl no-print">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-4 sm:px-6">
         {/* Brand Logo */}
         <Link

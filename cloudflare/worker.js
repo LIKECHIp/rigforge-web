@@ -72,9 +72,12 @@ function titleMatchesQuery(title, query, domain) {
     if (digits.length >= 4 && !t.includes(digits)) return false;
   }
 
-  // Exclude full prebuilt desktops/laptops/mini-towers when searching for PC components
-  if (domain === "PC" && !/\b(desktop|prebuilt|laptop|notebook|tower|system|rig|pc build)\b/i.test(q)) {
-    if (/\b(desktop|mini[- ]?tower|laptop|notebook|prebuilt|pre[- ]?built|all[- ]?in[- ]?one|workstation|gaming pc|assembled pc|full pc|victus|legion|loq|zephyrus)\b/i.test(t)) {
+  // Exclude full prebuilt desktops/laptops/mini-towers/custom builds when searching for PC components
+  if (domain === "PC" && !/\b(desktop|prebuilt|laptop|notebook|tower|system|rig|pc build|custom pc)\b/i.test(q)) {
+    if (/\b(desktop|mini[- ]?tower|laptop|notebook|prebuilt|pre[- ]?built|all[- ]?in[- ]?one|workstation|gaming pc|assembled pc|full pc|custom pc|pc build|nerox|octane rendering|for lumion|for blender|victus|legion|loq|zephyrus|combo|bundle)\b/i.test(t)) {
+      return false;
+    }
+    if (t.includes("/") && /\b(ram|ddr4|ddr5|ssd|nvme)\b/i.test(t) && /\b(ryzen|intel|core\s+i[3579])\b/i.test(t)) {
       return false;
     }
   }

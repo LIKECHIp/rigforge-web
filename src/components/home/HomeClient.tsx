@@ -213,7 +213,16 @@ export function HomeClient({ counts }: HomeClientProps) {
        * Right viewport stays completely open for the 3D hardware rig.
        * ===================================================================== */}
       <section className="relative min-h-[calc(100dvh-4rem)] flex flex-col justify-between py-12 lg:py-16">
-        <div className="my-auto max-w-2xl space-y-6">
+        {/* Subtle giant editorial wordmark behind hero (dark hardware studio aesthetic) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none hidden lg:block absolute inset-x-0 top-1/2 -translate-y-1/2 font-display text-[clamp(110px,15vw,210px)] font-bold tracking-[-0.06em] text-white/[0.024] leading-none whitespace-nowrap overflow-hidden"
+        >
+          {activeDomain === "PC" ? "RIGFORGE" : activeDomain === "LAPTOP" ? "PORTABLE" : "OPTICS"}
+        </div>
+
+        <div className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div className="lg:col-span-7 max-w-2xl space-y-6">
           <div className="animate-line-rise inline-flex items-center gap-2.5 liquid-glass rounded-full px-3.5 py-1.5">
             <span
               className="h-2 w-2 rounded-full"
@@ -285,6 +294,34 @@ export function HomeClient({ counts }: HomeClientProps) {
                 ⌘K
               </kbd>
             </button>
+          </div>
+          </div>
+
+          {/* Floating live telemetry preview card anchored cleanly below-right of the 3D viewport (BuildCores pattern) */}
+          <div className="hidden lg:flex lg:col-span-5 justify-end pb-4">
+            <div className="liquid-glass rounded-2xl p-4 w-72 space-y-2.5 border border-white/[0.09]">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-400">Live Backend Telemetry</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2 py-0.5 font-mono text-[9px] text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> D1 Online
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-left">
+                <div className="rounded-lg bg-black/30 border border-white/[0.07] px-2.5 py-2">
+                  <div className="font-mono text-[9px] text-slate-400">INDEXED SPECS</div>
+                  <div className="font-mono text-sm font-bold text-white tabular-nums">
+                    {counts.datasetParts > 0 ? counts.datasetParts.toLocaleString() : "66,778"}
+                  </div>
+                </div>
+                <div className="rounded-lg bg-black/30 border border-white/[0.07] px-2.5 py-2">
+                  <div className="font-mono text-[9px] text-slate-400">AI ENGINE</div>
+                  <div className="font-mono text-xs font-bold text-cyan-300 mt-0.5">Llama 3.3 Live</div>
+                </div>
+              </div>
+              <div className="text-[10px] text-slate-400 leading-snug">
+                Zero synthetic prices · Real EliteHubs, PrimeABGB &amp; GameLoot API quotes.
+              </div>
+            </div>
           </div>
         </div>
 

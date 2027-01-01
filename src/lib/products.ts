@@ -79,7 +79,7 @@ function matchVerifiedListingsToProduct(
   const wantsX3d = /\bx3d\b/.test(pLower);
   const wants12gb = /\b12\s?gb\b/.test(pLower);
   const isComponent = ["cpu", "gpu", "motherboard", "ram", "storage", "psu", "cooler", "case"].includes(product.category);
-  const isSystemTitle = /\b(desktop|mini[- ]?tower|tower|laptop|notebook|prebuilt|pre[- ]?built|all[- ]?in[- ]?one|workstation|gaming pc|assembled pc|full pc|victus|legion|loq|zephyrus)\b/i;
+  const isSystemTitle = /\b(desktop|mini[- ]?tower|tower|laptop|notebook|prebuilt|pre[- ]?built|all[- ]?in[- ]?one|workstation|gaming pc|assembled pc|full pc|custom pc|pc build|nerox|octane rendering|for lumion|for blender|victus|legion|loq|zephyrus|combo|bundle)\b/i;
 
   const matched = allVerified.filter((vl) => {
     if (vl.productId && vl.productId === product.id) return true;
@@ -88,8 +88,11 @@ function matchVerifiedListingsToProduct(
     // Strong model-digit match required when product has 4+ digit model numbers
     if (modelDigits.length > 0 && !modelDigits.every((d) => t.includes(d))) return false;
 
-    // Never match full prebuilt desktops/laptops/mini-towers as standalone PC components!
-    if (isComponent && product.category !== "case" && isSystemTitle.test(t)) return false;
+    // Never match full prebuilt desktops/laptops/custom PC builds as standalone PC components!
+    if (isComponent && product.category !== "case") {
+      if (isSystemTitle.test(t)) return false;
+      if (t.includes("/") && /\b(ram|ddr4|ddr5|ssd|nvme)\b/i.test(t) && /\b(ryzen|intel|core\s+i[3579])\b/i.test(t)) return false;
+    }
 
     // Avoid mixing base GPU with Ti / Super / XT / 8GB variants
     if (product.category === "gpu") {
