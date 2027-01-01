@@ -113,7 +113,7 @@ export function DomainCatalogClient({ domain, title, subtitle }: DomainCatalogCl
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Search ${domain === "LAPTOP" ? "MacBook, Legion, Zephyrus, OLED…" : "iPhone, S25, Pixel, OnePlus, 200MP…"}`}
-            className="w-full rounded-xl border border-white/[0.1] bg-black/35 pl-9 pr-3 py-2.5 text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+            className="w-full rounded-xl border border-white/[0.1] bg-[#09090B] pl-9 pr-3 py-2.5 text-xs text-white placeholder:text-slate-500 focus:border-[#D4FF3A] focus:outline-none"
           />
         </div>
 
@@ -121,7 +121,7 @@ export function DomainCatalogClient({ domain, title, subtitle }: DomainCatalogCl
           value={brand}
           onChange={(e) => setBrand(e.target.value)}
           aria-label="Filter by brand"
-          className="rounded-xl border border-white/[0.1] bg-[#0B101C] px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+          className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2.5 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
         >
           <option value="all">All Brands</option>
           {brands.map((b) => (
@@ -133,7 +133,7 @@ export function DomainCatalogClient({ domain, title, subtitle }: DomainCatalogCl
           value={condition}
           onChange={(e) => setCondition(e.target.value as typeof condition)}
           aria-label="Filter by condition"
-          className="rounded-xl border border-white/[0.1] bg-[#0B101C] px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+          className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2.5 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
         >
           <option value="ALL">All Conditions (New + Used)</option>
           <option value="NEW">Brand New Only</option>
@@ -148,13 +148,13 @@ export function DomainCatalogClient({ domain, title, subtitle }: DomainCatalogCl
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
             placeholder={`Max ${regionCfg.symbol.trim()}`}
-            className="w-28 rounded-xl border border-white/[0.1] bg-black/35 px-2.5 py-2.5 font-mono text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+            className="w-28 rounded-xl border border-white/[0.1] bg-[#09090B] px-2.5 py-2.5 font-mono text-xs text-white placeholder:text-slate-500 focus:border-[#D4FF3A] focus:outline-none"
           />
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as typeof sort)}
             aria-label="Sort results"
-            className="flex-1 rounded-xl border border-white/[0.1] bg-[#0B101C] px-2.5 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+            className="flex-1 rounded-xl border border-white/[0.1] bg-[#09090B] px-2.5 py-2.5 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
           >
             <option value="featured">Featured</option>
             <option value="price_asc">Price: Low</option>

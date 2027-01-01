@@ -278,7 +278,6 @@ export const useRigforgeStore = create<RigforgeState>()(
       name: "rigforge-state-v2",
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
-        activeDomain: s.activeDomain,
         region: s.region,
         regionDetected: s.regionDetected,
         highQuality3D: s.highQuality3D,

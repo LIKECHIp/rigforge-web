@@ -75,6 +75,7 @@ export function Navbar() {
         {/* Clean Editorial Wordmark (NO glowing neon icon!) */}
         <Link
           href="/"
+          onClick={() => setActiveDomain("PC")}
           className="font-display text-xl font-bold tracking-[-0.045em] text-[#F5F4F0] shrink-0"
           aria-label="RIGFORGE Home"
         >

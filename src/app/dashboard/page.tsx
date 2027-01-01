@@ -185,12 +185,12 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
-              className="flex items-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-500/12 px-4 py-2.5 text-xs font-semibold text-cyan-200 cursor-pointer hover:bg-cyan-500/20"
+              className="btn-ghost px-4 py-2.5 text-xs cursor-pointer"
             >
               <User className="h-3.5 w-3.5" /> Sign In (Sync Account)
             </button>
           )}
-          <Link href="/builder" className="flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2.5 text-xs font-bold text-[#07090F] hover:bg-cyan-300">
+          <Link href="/builder" className="btn-volt px-4 py-2.5 text-xs">
             <Plus className="h-3.5 w-3.5" /> New Build
           </Link>
         </div>
@@ -209,7 +209,7 @@ export default function DashboardPage() {
             <Wrench className="mx-auto h-9 w-9 text-slate-600" />
             <div className="text-sm font-medium text-white">No saved builds yet</div>
             <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Create a rig in the PC Builder and click Save Build — or sign in with the seeded account (<code className="text-cyan-300">demo@rigforge.gg</code> / <code className="text-cyan-300">rigforge2027</code>) to view pre-seeded samples.
+              Create a rig in the PC Builder and click Save Build — or sign in with the seeded account (<code className="text-[#D4FF3A]">demo@rigforge.gg</code> / <code className="text-[#D4FF3A]">rigforge2027</code>) to view pre-seeded samples.
             </p>
           </div>
         ) : (
@@ -220,7 +220,7 @@ export default function DashboardPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-display text-base font-bold text-white">{b.name}</h3>
-                      <span className="rounded bg-cyan-500/15 border border-cyan-400/30 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
+                      <span className="rounded-full bg-[#D4FF3A]/15 border border-[#D4FF3A]/35 px-2.5 py-0.5 font-mono text-[10px] text-[#D4FF3A]">
                         {b.shareCode}
                       </span>
                       <span className="rounded-full border border-white/[0.12] px-2 py-0.5 font-mono text-[9px] uppercase text-slate-300">
@@ -241,14 +241,14 @@ export default function DashboardPage() {
                 <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/[0.07]">
                   <Link
                     href={`/builder?share=${encodeURIComponent(b.shareCode)}`}
-                    className="flex items-center gap-1 rounded-lg bg-cyan-400 px-3 py-1.5 text-[11px] font-bold text-[#07090F] hover:bg-cyan-300"
+                    className="btn-volt px-3 py-1.5 text-[11px]"
                   >
                     <Wrench className="h-3 w-3" /> Load
                   </Link>
-                  <button type="button" onClick={() => copyShareLink(b.shareCode)} className="flex items-center gap-1 rounded-lg border border-white/[0.12] px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-cyan-400/40 cursor-pointer">
+                  <button type="button" onClick={() => copyShareLink(b.shareCode)} className="flex items-center gap-1 rounded-full border border-white/[0.12] px-3 py-1.5 text-[11px] text-[#F5F4F0] hover:border-[#D4FF3A] cursor-pointer">
                     <Share2 className="h-3 w-3" /> Share
                   </button>
-                  <button type="button" onClick={() => cloneBuild(b.id)} className="flex items-center gap-1 rounded-lg border border-white/[0.12] px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-cyan-400/40 cursor-pointer">
+                  <button type="button" onClick={() => cloneBuild(b.id)} className="flex items-center gap-1 rounded-full border border-white/[0.12] px-3 py-1.5 text-[11px] text-[#F5F4F0] hover:border-[#D4FF3A] cursor-pointer">
                     <Copy className="h-3 w-3" /> Clone
                   </button>
                   {(["json", "csv", "md"] as const).map((fmt) => (
@@ -286,7 +286,7 @@ export default function DashboardPage() {
                       <span className="rounded-full border border-amber-400/35 bg-amber-500/12 px-2 py-0.5 font-mono text-[9px] text-amber-300">
                         {a.condition}
                       </span>
-                      <span className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold ${a.status === "TRIGGERED" ? "bg-emerald-400 text-[#07090F]" : "bg-white/[0.08] text-cyan-200"}`}>
+                      <span className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold ${a.status === "TRIGGERED" ? "bg-emerald-400 text-[#09090B]" : "bg-[#D4FF3A]/15 text-[#D4FF3A]"}`}>
                         {a.status}
                       </span>
                     </div>
@@ -313,7 +313,7 @@ export default function DashboardPage() {
             value={prodName}
             onChange={(e) => setProdName(e.target.value)}
             placeholder="Product name (e.g. RTX 5070 12GB or Pixel 9 Pro)"
-            className="w-full rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+            className="w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
           />
           <div className="grid grid-cols-2 gap-2.5">
             <input
@@ -323,12 +323,12 @@ export default function DashboardPage() {
               value={target}
               onChange={(e) => setTarget(e.target.value)}
               placeholder={`Target (${regionCfg.currency})`}
-              className="rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 font-mono text-xs text-white focus:border-cyan-400 focus:outline-none"
+              className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 font-mono text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
             />
             <select
               value={alertCond}
               onChange={(e) => setAlertCond(e.target.value as typeof alertCond)}
-              className="rounded-lg border border-white/[0.1] bg-[#0B101C] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+              className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
             >
               <option value="ANY">Any Condition</option>
               <option value="NEW">Brand New</option>
@@ -342,9 +342,9 @@ export default function DashboardPage() {
             value={alertEmail || user?.email || ""}
             onChange={(e) => setAlertEmail(e.target.value)}
             placeholder="Alert email address"
-            className="w-full rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+            className="w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
           />
-          <button type="submit" className="w-full rounded-xl bg-amber-400 py-2.5 text-xs font-bold text-[#07090F] hover:bg-amber-300 cursor-pointer">
+          <button type="submit" className="btn-volt w-full py-2.5 text-xs cursor-pointer">
             Create Persistent Alert (D1)
           </button>
         </form>

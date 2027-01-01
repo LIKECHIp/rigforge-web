@@ -65,12 +65,14 @@ export function SupportModal() {
       aria-label="Care & Support Modal"
     >
       <div
-        className="w-full max-w-lg rounded-2xl glass-panel border border-white/[0.14] overflow-hidden shadow-2xl"
+        className="w-full max-w-lg rounded-2xl bg-[#111113] border border-white/[0.12] overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
           <div className="flex items-center gap-2">
-            <HelpCircle className="h-5 w-5 text-cyan-300" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D4FF3A] text-[#09090B]">
+              <HelpCircle className="h-3.5 w-3.5" />
+            </span>
             <div>
               <h2 className="font-display text-base font-semibold text-white">Care &amp; Support</h2>
               <p className="text-[11px] text-slate-400">Open a tracked ticket or visit the full Help Center</p>
@@ -101,7 +103,7 @@ export function SupportModal() {
                 <Link
                   href="/support"
                   onClick={handleClose}
-                  className="rounded-lg bg-cyan-400 px-4 py-2 text-xs font-bold text-[#07090F] hover:bg-cyan-300"
+                  className="btn-volt px-4 py-2 text-xs"
                 >
                   Open Support Center
                 </Link>
@@ -122,7 +124,7 @@ export function SupportModal() {
                   value={name || user?.name || ""}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your Name"
-                  className="rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                  className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
                 />
                 <input
                   required
@@ -130,7 +132,7 @@ export function SupportModal() {
                   value={email || user?.email || ""}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email Address"
-                  className="rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                  className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
                 />
               </div>
 
@@ -138,7 +140,7 @@ export function SupportModal() {
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="rounded-lg border border-white/[0.1] bg-[#0B101C] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                  className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
                 >
                   <option>Compatibility Help</option>
                   <option>Used-Part Inspection</option>
@@ -150,7 +152,7 @@ export function SupportModal() {
                   value={orderOrStore}
                   onChange={(e) => setOrderOrStore(e.target.value)}
                   placeholder="Store or Order Ref (Optional)"
-                  className="rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                  className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
                 />
               </div>
 
@@ -160,7 +162,7 @@ export function SupportModal() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Brief subject (e.g., Will RTX 4070 SUPER fit in my case?)"
-                className="w-full rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
               />
 
               <textarea
@@ -170,21 +172,21 @@ export function SupportModal() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Describe your parts, budget, store, or issue…"
-                className="w-full rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none resize-none"
+                className="w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none resize-none"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <Link
                   href="/support"
                   onClick={handleClose}
-                  className="flex items-center gap-1.5 text-[11px] text-cyan-300 hover:underline"
+                  className="flex items-center gap-1.5 text-[11px] text-[#D4FF3A] hover:underline"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" /> Full FAQ &amp; Used Checklist <ArrowRight className="h-3 w-3" />
                 </Link>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex items-center gap-1.5 rounded-lg bg-cyan-400 px-4 py-2 text-xs font-bold text-[#07090F] hover:bg-cyan-300 disabled:opacity-60 cursor-pointer"
+                  className="btn-volt px-4 py-2 text-xs disabled:opacity-60 cursor-pointer"
                 >
                   <Send className="h-3.5 w-3.5" /> {submitting ? "Submitting…" : "Submit Ticket"}
                 </button>

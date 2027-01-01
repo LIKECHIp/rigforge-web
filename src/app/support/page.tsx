@@ -16,11 +16,11 @@ import { getRegionConfig } from "@/lib/regions";
 const FAQS = [
   {
     q: "How does RIGFORGE isolate PC Parts, Laptops, and Mobile Phones?",
-    a: "Switching the top navigation category updates activeDomain globally and filters /api/products, the Cmd/Ctrl+K search palette, the 3D WebGL backdrop, and the AI Tech Architect system context. When Mobile Phones is active, zero PC parts or laptops can appear anywhere.",
+    a: "Switching the top navigation category updates activeDomain globally and filters /api/products, the Cmd/Ctrl+K search palette, studio hero photography, and the AI Hardware Advisor context. When Mobile Phones is active, zero PC parts or laptops can appear anywhere.",
   },
   {
-    q: "Is the database real on npm run dev without API keys?",
-    a: "Yes. RIGFORGE runs on SQLite via Prisma ORM with curated PC, Laptop, and Phone listings across 6 global regions PLUS all 66,778 real PC part records imported from docyx/pc-part-dataset (MIT). Adding GEMINI_API_KEY, SERPAPI_KEY, or CRAWL4AI_KEY upgrades AI & pricing to live external streams.",
+    q: "Where do RIGFORGE prices and product photos come from?",
+    a: "RIGFORGE never invents or estimates store prices. Live quotes and real product photos come directly from public retailer APIs (EliteHubs, PrimeABGB, GameLoot) cached in Cloudflare D1 with verification timestamps, plus optional SerpApi and Gemini Google Search Grounding when keys are configured. Sites that block automated bots get honest direct search links.",
   },
   {
     q: "Why does the Smart Hybrid Build recommend buying PSU & SSD new?",
@@ -111,7 +111,7 @@ export default function SupportPage() {
   return (
     <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-8 space-y-8">
       <div className="space-y-2 max-w-2xl">
-        <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-cyan-500/12 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-200">
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#D4FF3A] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#09090B]">
           <HelpCircle className="h-3.5 w-3.5" /> Care &amp; Support Command
         </div>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-white">Safety Checklists, Policies &amp; Tickets</h1>
@@ -177,7 +177,7 @@ export default function SupportPage() {
                       className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-semibold text-white cursor-pointer"
                     >
                       <span>{faq.q}</span>
-                      <ChevronDown className={`h-4 w-4 text-cyan-300 transition shrink-0 ${open ? "rotate-180" : ""}`} />
+                      <ChevronDown className={`h-4 w-4 text-[#D4FF3A] transition shrink-0 ${open ? "rotate-180" : ""}`} />
                     </button>
                     {open && (
                       <div className="border-t border-white/[0.06] px-4 py-3 text-xs text-slate-300 leading-relaxed">
@@ -203,21 +203,21 @@ export default function SupportPage() {
             )}
             <form onSubmit={handleSubmit} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input required value={name || user?.name || ""} onChange={(e) => setName(e.target.value)} placeholder="Your Name" className="rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none" />
-                <input required type="email" value={email || user?.email || ""} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+                <input required value={name || user?.name || ""} onChange={(e) => setName(e.target.value)} placeholder="Your Name" className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none" />
+                <input required type="email" value={email || user?.email || ""} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <select value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-lg border border-white/[0.1] bg-[#0B101C] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none">
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none">
                   <option>Used-Part Inspection</option>
                   <option>Compatibility Help</option>
                   <option>Store Price Discrepancy</option>
                   <option>Warranty / RMA Guide</option>
                 </select>
-                <input value={orderOrStore} onChange={(e) => setOrderOrStore(e.target.value)} placeholder="Store / Order Ref (Optional)" className="rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+                <input value={orderOrStore} onChange={(e) => setOrderOrStore(e.target.value)} placeholder="Store / Order Ref (Optional)" className="rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none" />
               </div>
-              <input required minLength={4} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className="w-full rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none" />
-              <textarea required minLength={10} rows={4} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Tell us about your build, store, or question…" className="w-full rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none resize-none" />
-              <button type="submit" disabled={submitting} className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 py-2.5 text-xs font-bold text-[#07090F] hover:bg-cyan-300 disabled:opacity-60 cursor-pointer">
+              <input required minLength={4} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className="w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none" />
+              <textarea required minLength={10} rows={4} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Tell us about your build, store, or question…" className="w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#D4FF3A] focus:outline-none resize-none" />
+              <button type="submit" disabled={submitting} className="btn-volt w-full py-2.5 text-xs disabled:opacity-60 cursor-pointer">
                 <Send className="h-3.5 w-3.5" /> {submitting ? "Submitting…" : "Create Tracked Ticket"}
               </button>
             </form>
@@ -230,9 +230,9 @@ export default function SupportPage() {
                 value={lookupId}
                 onChange={(e) => setLookupId(e.target.value)}
                 placeholder="e.g. RF-2027-4821"
-                className="flex-1 rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 font-mono text-xs text-white uppercase focus:border-cyan-400 focus:outline-none"
+                className="flex-1 rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2 font-mono text-xs text-white uppercase focus:border-[#D4FF3A] focus:outline-none"
               />
-              <button type="submit" className="flex items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-3 py-2 text-xs font-medium text-cyan-200 cursor-pointer">
+              <button type="submit" className="btn-ghost px-3.5 py-2 text-xs cursor-pointer">
                 <Search className="h-3.5 w-3.5" /> Track
               </button>
             </form>
@@ -253,7 +253,7 @@ export default function SupportPage() {
       {/* Regional Warranty & Return Policy Guide */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
-          <BookOpen className="h-5 w-5 text-cyan-300" />
+          <BookOpen className="h-5 w-5 text-[#D4FF3A]" />
           <h2 className="font-display text-xl font-bold text-white">
             Warranty &amp; Return Policy Guide — {regionCfg.name} ({regionCfg.stores.length} Stores)
           </h2>

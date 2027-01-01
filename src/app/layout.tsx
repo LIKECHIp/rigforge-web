@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="antialiased selection:bg-cyan-400/30 selection:text-cyan-100">
+      <body className="antialiased selection:bg-[#D4FF3A] selection:text-[#09090B]">
         <AppShell>{children}</AppShell>
       </body>
     </html>

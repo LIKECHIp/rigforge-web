@@ -389,6 +389,8 @@ function BuilderInner() {
     }
 
     const media = getProductDisplayImage(disp.product);
+    const liveUrl = disp.listing.imageUrl && /^https?:\/\//i.test(disp.listing.imageUrl) ? disp.listing.imageUrl : null;
+    const rowImg = liveUrl ? { src: liveUrl, isLivePhoto: true } : media;
 
     return (
       <div
@@ -399,12 +401,12 @@ function BuilderInner() {
       >
         {/* Left: Real photo thumb + title + status */}
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
-          <div className={`h-14 w-14 rounded-xl overflow-hidden border border-white/[0.08] shrink-0 ${media.isLivePhoto ? "bg-[#F5F5F3]" : "bg-[#18181B]"}`}>
+          <div className={`h-14 w-14 rounded-xl overflow-hidden border border-white/[0.08] shrink-0 ${rowImg.isLivePhoto ? "bg-[#F5F5F3]" : "bg-[#18181B]"}`}>
             <img
-              src={media.src}
+              src={rowImg.src}
               alt={disp.product.name}
               onError={(e) => { (e.currentTarget as HTMLImageElement).src = getCategoryFallbackImage("PC", slot.key); }}
-              className={`h-full w-full ${media.isLivePhoto ? "object-contain p-1" : "object-cover"}`}
+              className={`h-full w-full ${rowImg.isLivePhoto ? "object-contain p-1" : "object-cover"}`}
             />
           </div>
           <div className="min-w-0 space-y-1">

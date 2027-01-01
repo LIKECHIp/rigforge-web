@@ -191,14 +191,14 @@ export function StoreCompareDrawer() {
       aria-label={`Compare prices for ${product.name}`}
     >
       <div
-        className="flex h-full w-full max-w-xl flex-col border-l border-white/[0.1] bg-[#090D16]/96 shadow-2xl backdrop-blur-2xl"
+        className="flex h-full w-full max-w-xl flex-col border-l border-white/[0.1] bg-[#09090B] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] bg-[#111113] px-5 py-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <span className="rounded bg-cyan-500/15 border border-cyan-400/30 px-1.5 py-0.5 font-mono text-[10px] text-cyan-200">
+              <span className="rounded-full bg-[#D4FF3A] px-2 py-0.5 font-mono text-[10px] font-bold text-[#09090B]">
                 {categoryLabel(product.category)}
               </span>
               <span className="font-mono text-[10px] text-slate-400">{product.brand} · {regionCfg.name}</span>
@@ -239,7 +239,7 @@ export function StoreCompareDrawer() {
                 type="button"
                 onClick={() => setFilter(tab)}
                 className={`rounded-md px-2.5 py-1 font-medium transition cursor-pointer ${
-                  filter === tab ? "bg-cyan-400/20 text-cyan-200" : "text-slate-400 hover:text-white"
+                  filter === tab ? "bg-[#D4FF3A] text-[#09090B] font-semibold" : "text-[#9A9A9E] hover:text-white"
                 }`}
               >
                 {tab === "ALL" ? "All" : tab === "NEW" ? "New" : "Used / Refurb"}
@@ -270,7 +270,7 @@ export function StoreCompareDrawer() {
               type="button"
               onClick={handleFetchLive}
               disabled={liveLoading}
-              className="flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-1.5 text-[11px] font-bold text-[#07090F] hover:bg-cyan-300 disabled:opacity-60 cursor-pointer"
+              className="btn-volt px-3.5 py-1.5 text-[11px] disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw className={`h-3 w-3 ${liveLoading ? "animate-spin" : ""}`} />
               {liveLoading ? "Checking Live APIs…" : "Verify Live Now"}
@@ -348,7 +348,7 @@ export function StoreCompareDrawer() {
               <div className="rounded-xl border border-dashed border-white/[0.12] bg-black/25 p-5 text-center space-y-2">
                 <div className="text-xs text-slate-300">No live verified quote cached for this filter yet.</div>
                 <p className="text-[11px] text-slate-500">
-                  We never show fabricated prices. Click <strong className="text-cyan-300">Verify Live Now</strong> above to query real store APIs, or use the direct store search links below.
+                  We never show fabricated prices. Click <strong className="text-[#D4FF3A]">Verify Live Now</strong> above to query real store APIs, or use the direct store search links below.
                 </p>
               </div>
             ) : (
@@ -365,7 +365,13 @@ export function StoreCompareDrawer() {
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1 min-w-0">
+                      <div className="flex items-start gap-3 min-w-0">
+                        {l.imageUrl && (
+                          <div className="h-14 w-14 shrink-0 rounded-lg overflow-hidden bg-[#F5F5F3] border border-white/[0.08]">
+                            <img src={l.imageUrl} alt={l.title || l.storeName} className="h-full w-full object-contain p-1" />
+                          </div>
+                        )}
+                        <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-display text-sm font-semibold text-white">{l.storeName}</span>
                           <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] ${cond.className}`}>
@@ -384,17 +390,19 @@ export function StoreCompareDrawer() {
                           <span>Verified {formatRelativeTime(l.verifiedAt)}</span>
                           <span>· {l.source}</span>
                         </div>
+                        </div>
+                      </div>
                       </div>
 
                       <div className="text-right shrink-0 space-y-2">
-                        <div className="font-mono text-base font-bold text-white">
+                        <div className="font-mono text-base font-bold text-white tabular-nums">
                           {l.priceLocal !== null ? formatMoney(l.priceLocal, l.currency) : "—"}
                         </div>
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => addToCart(product, l)}
-                            className="flex items-center gap-1 rounded-lg bg-cyan-400 px-2.5 py-1.5 text-[11px] font-bold text-[#07090F] hover:bg-cyan-300 cursor-pointer"
+                            className="btn-volt px-2.5 py-1.5 text-[11px] cursor-pointer"
                           >
                             <ShoppingCart className="h-3 w-3" /> Add
                           </button>
@@ -419,7 +427,7 @@ export function StoreCompareDrawer() {
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-300 flex items-center gap-1.5">
-                <Search className="h-3.5 w-3.5 text-cyan-300" />
+                <Search className="h-3.5 w-3.5 text-[#D4FF3A]" />
                 Search Directly on {regionCfg.name} Retailers ({filteredSearchLinks.length})
               </h3>
               <span className="font-mono text-[9px] text-slate-500">Check live price</span>
@@ -459,7 +467,7 @@ export function StoreCompareDrawer() {
                       href={l.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1 rounded-lg border border-white/[0.14] px-2.5 py-1.5 text-[11px] text-cyan-200 hover:border-cyan-400/50 hover:bg-cyan-500/10 shrink-0"
+                      className="flex items-center gap-1 rounded-full border border-white/[0.14] px-3 py-1.5 text-[11px] text-[#F5F4F0] hover:border-[#D4FF3A] hover:text-[#D4FF3A] shrink-0"
                     >
                       Search <ExternalLink className="h-3 w-3" />
                     </a>

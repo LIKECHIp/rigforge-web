@@ -38,7 +38,7 @@ export function AIDrawer() {
             <Link
               href="/ai-advisor"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 py-1.5 text-[11px] text-slate-300 hover:border-cyan-400/40 hover:text-cyan-200"
+              className="flex items-center gap-1 rounded-full border border-white/[0.12] px-3 py-1.5 text-[11px] text-[#F5F4F0] hover:border-[#D4FF3A]/50 hover:text-[#D4FF3A]"
             >
               <Maximize2 className="h-3 w-3" /> Full Page
             </Link>

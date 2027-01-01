@@ -82,20 +82,20 @@ export function CommandPalette() {
       aria-label="Global Category-Isolated Search"
     >
       <div
-        className="w-full max-w-2xl rounded-2xl glass-panel border border-white/[0.14] overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.75)]"
+        className="w-full max-w-2xl rounded-2xl bg-[#111113] border border-white/[0.12] overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.8)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header / Input */}
         <div className="flex items-center gap-3 border-b border-white/[0.08] px-4 py-3.5">
-          <Search className="h-4 w-4 text-cyan-300 shrink-0" />
+          <Search className="h-4 w-4 text-[#D4FF3A] shrink-0" />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search ONLY ${dm.label} (${regionCfg.name})…`}
-            className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[#F5F4F0] placeholder:text-[#7A7A7E] focus:outline-none"
           />
-          <span className="rounded-full border border-white/[0.12] bg-white/[0.05] px-2 py-0.5 font-mono text-[10px] text-cyan-200 whitespace-nowrap">
+          <span className="rounded-full bg-[#D4FF3A] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#09090B] whitespace-nowrap">
             {dm.short.toUpperCase()} ONLY
           </span>
           <button
@@ -128,7 +128,7 @@ export function CommandPalette() {
               <div className="px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-[0.16em] text-slate-400 flex items-center justify-between">
                 <span>Curated {dm.label} ({results.length})</span>
                 {activeDomain === "PC" && datasetTotal > 0 && (
-                  <span className="text-cyan-300/80">{datasetTotal.toLocaleString()} indexed open-dataset parts</span>
+                  <span className="text-[#D4FF3A]">{datasetTotal.toLocaleString()} indexed open-dataset parts</span>
                 )}
               </div>
 
@@ -149,7 +149,7 @@ export function CommandPalette() {
                       className="flex-1 text-left cursor-pointer min-w-0"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium text-white group-hover:text-cyan-200 transition">
+                        <span className="truncate text-sm font-medium text-[#F5F4F0] group-hover:text-[#D4FF3A] transition">
                           {p.name}
                         </span>
                         <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-slate-300 shrink-0">
@@ -177,9 +177,9 @@ export function CommandPalette() {
                       <button
                         type="button"
                         onClick={() => (best ? addToCart(p, best) : setCompareProduct(p))}
-                        className="rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/22 cursor-pointer"
+                        className="rounded-full bg-[#D4FF3A] px-3 py-1 text-[11px] font-bold text-[#09090B] hover:bg-[#e1ff66] cursor-pointer"
                       >
-                        {best?.verified ? "+ Cart" : "Check"}
+                        {best?.verified ? "+ Bag" : "Check"}
                       </button>
                       <button
                         type="button"
@@ -187,7 +187,7 @@ export function CommandPalette() {
                           setOpen(false);
                           setCompareProduct(p);
                         }}
-                        className="text-slate-500 hover:text-cyan-300 cursor-pointer"
+                        className="text-[#7A7A7E] hover:text-[#D4FF3A] cursor-pointer"
                         aria-label={`Compare stores for ${p.name}`}
                       >
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -223,7 +223,7 @@ export function CommandPalette() {
                           href={searchLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-1 rounded-lg border border-white/[0.1] px-2 py-1 text-[10px] text-cyan-200 hover:border-cyan-400/40 shrink-0"
+                          className="flex items-center gap-1 rounded-full border border-white/[0.12] px-2.5 py-1 text-[10px] text-[#F5F4F0] hover:border-[#D4FF3A] hover:text-[#D4FF3A] shrink-0"
                         >
                           Find in {regionCfg.code} <ExternalLink className="h-2.5 w-2.5" />
                         </a>

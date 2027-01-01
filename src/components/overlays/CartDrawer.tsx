@@ -42,15 +42,17 @@ export function CartDrawer() {
         aria-label="Unified Multi-Store Cart"
       >
       <div
-        className="flex h-full w-full max-w-md flex-col border-l border-white/[0.1] bg-[#090D16]/96 shadow-2xl backdrop-blur-2xl"
+        className="flex h-full w-full max-w-md flex-col border-l border-white/[0.1] bg-[#09090B] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#111113] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-cyan-300" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D4FF3A] text-[#09090B]">
+              <ShoppingBag className="h-4 w-4" />
+            </span>
             <div>
-              <h2 className="font-display text-base font-semibold text-white">Unified Cart</h2>
-              <p className="text-[11px] text-slate-400">
+              <h2 className="font-display text-base font-bold text-[#F5F4F0]">Your Bag</h2>
+              <p className="text-[11px] text-[#9A9A9E]">
                 {cart.length} line{cart.length === 1 ? "" : "s"} across {byStore.size} store{byStore.size === 1 ? "" : "s"} · All categories
               </p>
             </div>
@@ -74,13 +76,13 @@ export function CartDrawer() {
                 Combine New/Used PC parts, Laptops, and Mobile Phones from multiple stores into one clean procurement plan.
               </p>
               <div className="flex flex-wrap justify-center gap-2 pt-2">
-                <Link href="/builder" onClick={() => setOpen(false)} className="rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-3 py-1.5 text-xs text-cyan-200">
+                <Link href="/builder" onClick={() => setOpen(false)} className="rounded-full bg-[#D4FF3A] px-3.5 py-1.5 text-xs font-semibold text-[#09090B]">
                   PC Builder
                 </Link>
-                <Link href="/laptops" onClick={() => setOpen(false)} className="rounded-lg border border-amber-400/35 bg-amber-500/12 px-3 py-1.5 text-xs text-amber-200">
+                <Link href="/laptops" onClick={() => setOpen(false)} className="rounded-full border border-white/[0.14] bg-white/[0.04] px-3.5 py-1.5 text-xs text-[#F5F4F0] hover:border-white/30">
                   Laptops
                 </Link>
-                <Link href="/phones" onClick={() => setOpen(false)} className="rounded-lg border border-emerald-400/35 bg-emerald-500/12 px-3 py-1.5 text-xs text-emerald-200">
+                <Link href="/phones" onClick={() => setOpen(false)} className="rounded-full border border-white/[0.14] bg-white/[0.04] px-3.5 py-1.5 text-xs text-[#F5F4F0] hover:border-white/30">
                   Phones
                 </Link>
               </div>
@@ -147,7 +149,7 @@ export function CartDrawer() {
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[10px] font-mono text-cyan-300 hover:underline flex items-center gap-1"
+                        className="text-[10px] font-mono text-[#D4FF3A] hover:underline flex items-center gap-1"
                       >
                         Store <ExternalLink className="h-2.5 w-2.5" />
                       </a>
@@ -165,19 +167,19 @@ export function CartDrawer() {
         </div>
 
         {cart.length > 0 && (
-          <div className="border-t border-white/[0.08] bg-[#07090F]/90 p-5 space-y-3">
+          <div className="border-t border-white/[0.08] bg-[#111113] p-5 space-y-3">
             <div className="space-y-1 text-xs">
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-[#9A9A9E]">
                 <span>Subtotal</span>
-                <span className="font-mono text-slate-200">{formatMoney(subtotal, currency)}</span>
+                <span className="font-mono text-[#F5F4F0] tabular-nums">{formatMoney(subtotal, currency)}</span>
               </div>
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-[#9A9A9E]">
                 <span>Est. Store Shipping</span>
-                <span className="font-mono text-slate-200">{shipping === 0 ? "Free" : formatMoney(shipping, currency)}</span>
+                <span className="font-mono text-[#F5F4F0] tabular-nums">{shipping === 0 ? "Free" : formatMoney(shipping, currency)}</span>
               </div>
-              <div className="flex justify-between pt-2 border-t border-white/[0.08] text-sm font-semibold text-white">
+              <div className="flex justify-between pt-2 border-t border-white/[0.08] text-sm font-semibold text-[#F5F4F0]">
                 <span>Verified Subtotal</span>
-                <span className="font-mono text-cyan-300">{formatMoney(subtotal + shipping, currency)}</span>
+                <span className="font-mono text-[#D4FF3A] tabular-nums">{formatMoney(subtotal + shipping, currency)}</span>
               </div>
               {unverifiedCount > 0 && (
                 <div className="text-[10px] font-mono text-amber-300">
@@ -188,7 +190,7 @@ export function CartDrawer() {
             <Link
               href="/checkout-planner"
               onClick={() => setOpen(false)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 text-xs font-bold text-[#07090F] shadow-[0_0_24px_rgba(0,229,255,0.28)] transition hover:bg-cyan-300"
+              className="btn-volt flex w-full items-center justify-center gap-2 py-3 text-xs"
             >
               Open Smart Checkout Planner <ArrowRight className="h-4 w-4" />
             </Link>

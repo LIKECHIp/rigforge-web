@@ -62,12 +62,14 @@ export function AuthModal() {
       aria-label="RIGFORGE Account"
     >
       <div
-        className="w-full max-w-md rounded-2xl glass-panel border border-white/[0.14] overflow-hidden shadow-2xl"
+        className="w-full max-w-md rounded-2xl bg-[#111113] border border-white/[0.12] overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
           <div className="flex items-center gap-2">
-            <User className="h-5 w-5 text-cyan-300" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D4FF3A] text-[#09090B]">
+              <User className="h-3.5 w-3.5" />
+            </span>
             <h2 className="font-display text-base font-semibold text-white">
               {user ? "Account Session" : mode === "login" ? "Sign In to RIGFORGE" : "Create Account"}
             </h2>
@@ -107,7 +109,7 @@ export function AuthModal() {
                   type="button"
                   onClick={() => { setMode("login"); setError(null); }}
                   className={`rounded-lg py-2 font-medium transition cursor-pointer ${
-                    mode === "login" ? "bg-cyan-400/20 text-cyan-200" : "text-slate-400 hover:text-white"
+                    mode === "login" ? "bg-[#D4FF3A] text-[#09090B] font-semibold" : "text-[#9A9A9E] hover:text-white"
                   }`}
                 >
                   Sign In
@@ -116,7 +118,7 @@ export function AuthModal() {
                   type="button"
                   onClick={() => { setMode("register"); setError(null); }}
                   className={`rounded-lg py-2 font-medium transition cursor-pointer ${
-                    mode === "register" ? "bg-cyan-400/20 text-cyan-200" : "text-slate-400 hover:text-white"
+                    mode === "register" ? "bg-[#D4FF3A] text-[#09090B] font-semibold" : "text-[#9A9A9E] hover:text-white"
                   }`}
                 >
                   Register
@@ -131,7 +133,7 @@ export function AuthModal() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Full Name"
-                    className="w-full rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                    className="w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2.5 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
                   />
                 )}
                 <input
@@ -140,7 +142,7 @@ export function AuthModal() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email Address"
-                  className="w-full rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2.5 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
                 />
                 <input
                   required
@@ -149,7 +151,7 @@ export function AuthModal() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password (min 6 chars)"
-                  className="w-full rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.1] bg-[#09090B] px-3 py-2.5 text-xs text-white focus:border-[#D4FF3A] focus:outline-none"
                 />
 
                 {error && (
@@ -161,7 +163,7 @@ export function AuthModal() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-xl bg-cyan-400 px-4 py-2.5 text-xs font-bold text-[#07090F] hover:bg-cyan-300 disabled:opacity-60 cursor-pointer"
+                  className="btn-volt w-full py-2.5 text-xs disabled:opacity-60 cursor-pointer"
                 >
                   {loading ? "Authenticating…" : mode === "login" ? "Sign In" : "Create Account"}
                 </button>
