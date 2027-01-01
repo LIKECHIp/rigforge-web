@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
 import { hashPassword, isRequestHttps, setSessionCookie, signSessionToken } from "@/lib/auth";
+import { workerFetch, WorkerError } from "@/lib/worker-client";
 import type { RegionCode } from "@/lib/types";
 
 const registerSchema = z.object({
@@ -23,21 +23,19 @@ export async function POST(req: NextRequest) {
     }
 
     const email = parsed.data.email.trim().toLowerCase();
-    const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) {
-      return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
-    }
-
-    const user = await prisma.user.create({
-      data: {
+    const data = await workerFetch<{
+      user: { id: string; email: string; name: string; region: string; role: string };
+    }>("/users/register", {
+      method: "POST",
+      body: JSON.stringify({
         email,
         name: parsed.data.name.trim(),
         passwordHash: hashPassword(parsed.data.password),
         region: parsed.data.region ?? "IN",
-      },
-      select: { id: true, email: true, name: true, region: true, role: true },
+      }),
     });
 
+    const user = data.user;
     const token = signSessionToken({
       userId: user.id,
       email: user.email,
@@ -46,8 +44,11 @@ export async function POST(req: NextRequest) {
     });
     await setSessionCookie(token, isRequestHttps(req));
 
-    return NextResponse.json({ user: { ...user, region: user.region as RegionCode } }, { status: 201 });
+    return NextResponse.json({ user: { ...user, region: (user.region || "IN") as RegionCode } }, { status: 201 });
   } catch (err) {
+    if (err instanceof WorkerError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Registration failed" },
       { status: 500 }

@@ -124,27 +124,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="space-y-2">
               <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-300">Live Engine Status</div>
               <p className="text-slate-400 leading-relaxed">
-                Runs 100% locally out-of-the-box with deep-linked regional store URLs. Add{" "}
-                <code className="text-cyan-300 font-mono">GEMINI_API_KEY</code>,{" "}
-                <code className="text-cyan-300 font-mono">SERPAPI_KEY</code>, or{" "}
-                <code className="text-cyan-300 font-mono">CRAWL4AI_KEY</code> in{" "}
-                <code className="text-slate-200 font-mono">.env.local</code> to enable live streaming &amp; scraping.
+                Powered by <span className="text-emerald-300 font-medium">Cloudflare D1</span> +{" "}
+                <span className="text-cyan-300 font-medium">Workers AI</span> + live public store APIs (zero fake prices). Optionally add{" "}
+                <code className="text-cyan-300 font-mono">GEMINI_API_KEY</code> or{" "}
+                <code className="text-cyan-300 font-mono">SERPAPI_KEY</code> to expand live search to Amazon, Flipkart &amp; global web.
               </p>
             </div>
           </div>
           <div className="mt-8 pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
             <span>© {new Date().getFullYear()} RIGFORGE. Open hardware schema powered by docyx/pc-part-dataset (MIT).</span>
-            <span className="font-mono">Next.js App Router · R3F WebGL · Prisma · Vercel AI SDK</span>
+            <span className="font-mono">Next.js · R3F WebGL · Cloudflare D1 &amp; Workers AI</span>
           </div>
         </div>
       </footer>
 
-      {/* Floating AI Tech Architect quick launcher */}
+      {/* Floating AI Tech Architect quick launcher (elevated slightly on mobile so cards stay tappable) */}
       {mounted && pathname !== "/ai-advisor" && (
         <button
           type="button"
           onClick={() => setAiDrawerOpen(true)}
-          className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full border border-cyan-400/45 bg-[#0C111C]/90 px-4 py-3 text-xs font-semibold text-white shadow-[0_12px_40px_rgba(0,0,0,0.6),0_0_24px_rgba(0,229,255,0.22)] backdrop-blur-xl transition hover:scale-[1.03] hover:border-cyan-300 cursor-pointer no-print"
+          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-30 flex items-center gap-2 rounded-full border border-cyan-400/45 bg-[#0C111C]/92 px-3.5 py-2.5 sm:px-4 sm:py-3 text-xs font-semibold text-white shadow-[0_12px_40px_rgba(0,0,0,0.6),0_0_24px_rgba(0,229,255,0.22)] backdrop-blur-xl transition hover:scale-[1.03] hover:border-cyan-300 cursor-pointer no-print"
+          aria-label="Open AI Tech Architect"
         >
           <Sparkles className="h-4 w-4 text-cyan-300" />
           <span className="hidden sm:inline">Ask AI Architect</span>

@@ -173,7 +173,7 @@ export function DomainCatalogClient({ domain, title, subtitle }: DomainCatalogCl
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-emerald-300/90">
           <ShieldCheck className="h-3.5 w-3.5" />
-          Every card links to verified New + Refurbished/Used regional stores
+          Live verified quotes shown with timestamps · Direct search links when unverified
         </span>
       </div>
 

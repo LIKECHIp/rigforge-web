@@ -1,10 +1,20 @@
 "use client";
 
-import React from "react";
-import { Star, ShoppingCart, ExternalLink, Store, Plus, Zap } from "lucide-react";
+import React, { useState } from "react";
+import {
+  Star,
+  ShoppingCart,
+  ExternalLink,
+  Store,
+  Plus,
+  Zap,
+  ShieldCheck,
+  RefreshCw,
+} from "lucide-react";
 import { useRigforgeStore } from "@/lib/store";
-import { categoryLabel, conditionMeta, formatMoney } from "@/lib/format";
-import type { ProductDTO } from "@/lib/types";
+import { categoryLabel, conditionMeta, formatMoney, formatRelativeTime } from "@/lib/format";
+import { getRegionConfig } from "@/lib/regions";
+import type { ProductDTO, StoreListingDTO } from "@/lib/types";
 
 interface ProductCardProps {
   product: ProductDTO;
@@ -13,17 +23,23 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, actionLabel, onPrimaryAction }: ProductCardProps) {
+  const region = useRigforgeStore((s) => s.region);
   const setCompareProduct = useRigforgeStore((s) => s.setCompareProduct);
   const addToCart = useRigforgeStore((s) => s.addToCart);
+  const showToast = useRigforgeStore((s) => s.showToast);
 
-  const bestNew = product.bestNewListing;
-  const bestUsed = product.bestUsedListing;
-  const best = product.bestOverallListing;
+  const [verifying, setVerifying] = useState(false);
+  const [liveBestNew, setLiveBestNew] = useState<StoreListingDTO | null>(product.bestNewListing ?? null);
+  const [liveBestUsed, setLiveBestUsed] = useState<StoreListingDTO | null>(product.bestUsedListing ?? null);
+  const [liveBestOverall, setLiveBestOverall] = useState<StoreListingDTO | null>(product.bestOverallListing ?? null);
+  const [checkedEmpty, setCheckedEmpty] = useState(false);
+
+  const cfg = getRegionConfig(region);
+  const bestNew = liveBestNew;
+  const bestUsed = liveBestUsed;
+  const best = liveBestOverall;
+  const hasVerified = Boolean(best && best.verified && best.priceLocal !== null);
   const cond = best ? conditionMeta(best.condition) : null;
-  const savingsPct =
-    bestNew && bestUsed && bestNew.priceLocal > bestUsed.priceLocal
-      ? Math.round(((bestNew.priceLocal - bestUsed.priceLocal) / bestNew.priceLocal) * 100)
-      : 0;
 
   const domainAccent =
     product.domain === "PC"
@@ -31,6 +47,78 @@ export function ProductCard({ product, actionLabel, onPrimaryAction }: ProductCa
       : product.domain === "LAPTOP"
         ? "border-amber-400/25 text-amber-200 bg-amber-500/10"
         : "border-emerald-400/25 text-emerald-200 bg-emerald-500/10";
+
+  const handleVerifyLive = async () => {
+    setVerifying(true);
+    setCheckedEmpty(false);
+    try {
+      const sp = new URLSearchParams({
+        q: product.name,
+        region,
+        domain: product.domain,
+        productId: product.id,
+        refresh: "1",
+      });
+      const res = await fetch(`/api/prices/live?${sp.toString()}`);
+      const data = await res.json();
+      const raw: Array<{
+        id: string;
+        storeKey: string;
+        storeName: string;
+        condition: "NEW" | "USED" | "REFURBISHED";
+        title: string;
+        priceLocal: number;
+        currency: string;
+        exactUrl: string;
+        inStock: boolean;
+        source: string;
+        verifiedAt: string;
+      }> = data.listings ?? [];
+
+      if (raw.length === 0) {
+        setCheckedEmpty(true);
+        showToast("No direct API match yet — use Store Search links inside Compare", "amber");
+        return;
+      }
+
+      const mapped: StoreListingDTO[] = raw.map((vl) => ({
+        id: vl.id,
+        productId: product.id,
+        region,
+        storeKey: vl.storeKey,
+        storeName: vl.storeName,
+        storeType: vl.condition === "NEW" ? "NEW" : "USED",
+        condition: vl.condition,
+        title: vl.title,
+        priceLocal: vl.priceLocal,
+        currency: vl.currency,
+        shippingCost: 0,
+        deliveryDaysMin: 3,
+        deliveryDaysMax: 7,
+        deliveryLabel: vl.inStock ? "Live Store Stock" : "Currently Out of Stock",
+        paymentMethods: ["UPI", "CARD"],
+        url: vl.exactUrl,
+        inStock: vl.inStock,
+        sellerRating: 4.6,
+        isLive: true,
+        verified: true,
+        isSearchLink: false,
+        source: vl.source,
+        verifiedAt: vl.verifiedAt,
+      }));
+
+      const inStock = mapped.filter((m) => m.inStock);
+      const pool = inStock.length > 0 ? inStock : mapped;
+      setLiveBestNew(pool.filter((m) => m.condition === "NEW").sort((a, b) => (a.priceLocal ?? 0) - (b.priceLocal ?? 0))[0] ?? null);
+      setLiveBestUsed(pool.filter((m) => m.condition !== "NEW").sort((a, b) => (a.priceLocal ?? 0) - (b.priceLocal ?? 0))[0] ?? null);
+      setLiveBestOverall([...pool].sort((a, b) => (a.priceLocal ?? 0) - (b.priceLocal ?? 0))[0] ?? null);
+      showToast(`Verified ${mapped.length} live quote${mapped.length === 1 ? "" : "s"} for ${product.name}`, "emerald");
+    } catch {
+      showToast("Live price check failed — retry in a moment", "rose");
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   return (
     <article className="glass-panel glass-panel-hover rounded-2xl p-4 flex flex-col justify-between gap-4">
@@ -41,14 +129,18 @@ export function ProductCard({ product, actionLabel, onPrimaryAction }: ProductCa
             <span className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium ${domainAccent}`}>
               {categoryLabel(product.category)}
             </span>
-            {cond && (
-              <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-medium ${cond.className}`}>
-                {cond.label}
+            {hasVerified ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[9px] font-semibold text-emerald-300">
+                <ShieldCheck className="h-2.5 w-2.5" /> LIVE {formatRelativeTime(best?.verifiedAt)}
+              </span>
+            ) : (
+              <span className="rounded-full border border-white/[0.12] bg-white/[0.04] px-2 py-0.5 font-mono text-[9px] text-slate-300">
+                Ref. Spec
               </span>
             )}
-            {savingsPct >= 12 && (
-              <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 font-mono text-[9px] font-semibold text-amber-300">
-                -{savingsPct}% Used
+            {cond && hasVerified && (
+              <span className={`rounded-full border px-2 py-0.5 font-mono text-[9px] font-medium ${cond.className}`}>
+                {cond.short}
               </span>
             )}
           </div>
@@ -108,24 +200,54 @@ export function ProductCard({ product, actionLabel, onPrimaryAction }: ProductCa
         </div>
       </div>
 
-      {/* Pricing & Actions */}
+      {/* Honest Pricing & Actions — ZERO fabricated prices */}
       <div className="pt-3 border-t border-white/[0.07] space-y-3">
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-1.5">
-            <div className="text-[9px] font-mono uppercase tracking-wider text-emerald-300">Brand New</div>
-            <div className="font-mono text-sm font-bold text-white">
-              {bestNew ? formatMoney(bestNew.priceLocal, bestNew.currency) : "—"}
+        {hasVerified ? (
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-lg border border-emerald-400/20 bg-emerald-500/[0.06] px-2.5 py-1.5">
+              <div className="text-[9px] font-mono uppercase tracking-wider text-emerald-300">Verified New</div>
+              <div className="font-mono text-sm font-bold text-white">
+                {bestNew?.priceLocal != null ? formatMoney(bestNew.priceLocal, bestNew.currency) : "—"}
+              </div>
+              <div className="text-[10px] text-slate-400 truncate">
+                {bestNew ? `${bestNew.storeName}${bestNew.inStock ? "" : " (OOS)"}` : "None cached"}
+              </div>
             </div>
-            <div className="text-[10px] text-slate-500 truncate">{bestNew?.storeName ?? "Regional"}</div>
-          </div>
-          <div className="rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-1.5">
-            <div className="text-[9px] font-mono uppercase tracking-wider text-amber-300">Used / Refurb</div>
-            <div className="font-mono text-sm font-bold text-amber-200">
-              {bestUsed ? formatMoney(bestUsed.priceLocal, bestUsed.currency) : "—"}
+            <div className="rounded-lg border border-amber-400/20 bg-amber-500/[0.05] px-2.5 py-1.5">
+              <div className="text-[9px] font-mono uppercase tracking-wider text-amber-300">Verified Used</div>
+              <div className="font-mono text-sm font-bold text-amber-200">
+                {bestUsed?.priceLocal != null ? formatMoney(bestUsed.priceLocal, bestUsed.currency) : "—"}
+              </div>
+              <div className="text-[10px] text-slate-400 truncate">
+                {bestUsed ? `${bestUsed.storeName}${bestUsed.inStock ? "" : " (OOS)"}` : "None cached"}
+              </div>
             </div>
-            <div className="text-[10px] text-slate-500 truncate">{bestUsed?.storeName ?? "Pre-owned"}</div>
           </div>
-        </div>
+        ) : (
+          <div className="rounded-lg border border-white/[0.08] bg-black/30 px-3 py-2 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[9px] font-mono uppercase tracking-wider text-slate-400">
+                {checkedEmpty ? "No Live API Quote Yet" : "Ref. Launch MSRP (Est.)"}
+              </div>
+              <div className="font-mono text-xs font-semibold text-slate-200">
+                {checkedEmpty
+                  ? "Use Store Search links"
+                  : product.refMsrpLocal
+                    ? `~${formatMoney(product.refMsrpLocal, product.refCurrency ?? cfg.currency)} ref.`
+                    : "Verify live"}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleVerifyLive}
+              disabled={verifying}
+              className="flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/12 px-2.5 py-1.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/22 disabled:opacity-60 cursor-pointer shrink-0"
+            >
+              <RefreshCw className={`h-3 w-3 ${verifying ? "animate-spin" : ""}`} />
+              {verifying ? "Checking…" : "Verify Live"}
+            </button>
+          </div>
+        )}
 
         <div className="flex items-center gap-1.5">
           {onPrimaryAction ? (
@@ -136,30 +258,39 @@ export function ProductCard({ product, actionLabel, onPrimaryAction }: ProductCa
             >
               <Plus className="h-3.5 w-3.5" /> {actionLabel ?? "Select"}
             </button>
+          ) : hasVerified && best ? (
+            <button
+              type="button"
+              onClick={() => addToCart(product, best)}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-2 text-xs font-bold text-[#07090F] hover:bg-cyan-300 transition cursor-pointer"
+            >
+              <ShoppingCart className="h-3.5 w-3.5" /> Add Verified
+            </button>
           ) : (
             <button
               type="button"
-              onClick={() => addToCart(product, best ?? undefined)}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-2 text-xs font-bold text-[#07090F] hover:bg-cyan-300 transition cursor-pointer"
+              onClick={() => setCompareProduct(product)}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/12 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/22 transition cursor-pointer"
             >
-              <ShoppingCart className="h-3.5 w-3.5" /> Add Best Price
+              <Store className="h-3.5 w-3.5" /> Check Stores
             </button>
           )}
           <button
             type="button"
             onClick={() => setCompareProduct(product)}
+            title="Open live quotes & store search links"
             className="flex items-center gap-1 rounded-xl border border-white/[0.12] bg-white/[0.04] px-2.5 py-2 text-[11px] font-medium text-slate-200 hover:border-cyan-400/45 hover:text-cyan-200 transition cursor-pointer"
           >
-            <Store className="h-3.5 w-3.5" /> {product.listings.length}
+            <Store className="h-3.5 w-3.5" /> {hasVerified ? `${product.verifiedListings.length}✓` : product.searchLinks.length}
           </button>
-          {best && (
+          {hasVerified && best && (
             <a
               href={best.url}
               target="_blank"
               rel="noopener noreferrer"
-              title={`Open ${best.storeName}`}
-              aria-label={`Open ${best.storeName} listing for ${product.name}`}
-              className="flex h-[34px] w-[34px] items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-slate-300 hover:border-cyan-400/45 hover:text-cyan-200 transition"
+              title={`Open exact listing on ${best.storeName}`}
+              aria-label={`Open ${best.storeName} exact listing for ${product.name}`}
+              className="flex h-[34px] w-[34px] items-center justify-center rounded-xl border border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 transition"
             >
               <ExternalLink className="h-3.5 w-3.5" />
             </a>

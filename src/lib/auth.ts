@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { prisma } from "./prisma";
+import { workerFetch } from "./worker-client";
 import type { AuthUserDTO, RegionCode } from "./types";
 
 const SESSION_COOKIE = "rigforge_session";
@@ -65,15 +65,18 @@ export async function getSessionUser(): Promise<AuthUserDTO | null> {
   const payload = verifySessionToken(token);
   if (!payload) return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: payload.userId },
-    select: { id: true, email: true, name: true, region: true, role: true },
-  });
-  if (!user) return null;
-  return {
-    ...user,
-    region: user.region as RegionCode,
-  };
+  try {
+    const res = await workerFetch<{
+      user: { id: string; email: string; name: string; region: string; role: string } | null;
+    }>(`/users/${encodeURIComponent(payload.userId)}`, { timeoutMs: 5000 });
+    if (!res?.user) return null;
+    return {
+      ...res.user,
+      region: (res.user.region || "IN") as RegionCode,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function setSessionCookie(token: string, isSecure = false) {

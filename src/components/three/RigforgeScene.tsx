@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, Grid, Sparkles } from "@react-three/drei";
+import { Environment, Float, Grid, Lightformer, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
 import type { Domain } from "@/lib/types";
 
@@ -487,11 +487,18 @@ function RigContent({ domain, reducedMotion }: SceneProps) {
     <>
       <color attach="background" args={["#06080E"]} />
       <fog attach="fog" args={["#06080E", 9, 24]} />
+      {/* Procedural studio softbox IBL (zero remote HDR fetches) for crisp metallic PBR edges */}
+      <Environment resolution={64} frames={1} environmentIntensity={0.75}>
+        <Lightformer form="ring" intensity={1.8} position={[0, 8, 2]} rotation={[Math.PI / 2, 0, 0]} scale={12} color="#cceeff" />
+        <Lightformer form="rect" intensity={2.4} position={[7, 3, 4]} rotation={[0, -Math.PI / 2.6, 0]} scale={[6, 10, 1]} color={accent} />
+        <Lightformer form="rect" intensity={1.6} position={[-6, 1, 3]} rotation={[0, Math.PI / 2.8, 0]} scale={[5, 9, 1]} color={rim} />
+        <Lightformer form="rect" intensity={0.9} position={[0, -4, 4]} rotation={[-Math.PI / 3, 0, 0]} scale={[14, 4, 1]} color="#1e293b" />
+      </Environment>
       {/* Studio three-point lighting so dark anodized edges cut cleanly off obsidian */}
-      <hemisphereLight args={["#cceeff", "#0b1120", 0.55]} />
-      <directionalLight position={[5, 6, 5]} intensity={1.65} color="#f0f8ff" />
-      <pointLight position={[3.2, 2.2, 3.2]} intensity={2.8} color={accent} distance={15} />
-      <pointLight position={[-3.8, -0.8, 2.4]} intensity={1.6} color={rim} distance={14} />
+      <hemisphereLight args={["#cceeff", "#0b1120", 0.5]} />
+      <directionalLight position={[5, 6, 5]} intensity={1.55} color="#f0f8ff" />
+      <pointLight position={[3.2, 2.2, 3.2]} intensity={2.4} color={accent} distance={15} />
+      <pointLight position={[-3.8, -0.8, 2.4]} intensity={1.5} color={rim} distance={14} />
 
       <group ref={groupRef} position={[2.2, 0.12, -0.2]} scale={1.12}>
         <Float

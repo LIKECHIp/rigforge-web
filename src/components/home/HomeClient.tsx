@@ -493,7 +493,7 @@ export function HomeClient({ counts }: HomeClientProps) {
                 <Globe className="h-3.5 w-3.5" /> Region-Aware Store Engine · {regionCfg.name} ({regionCfg.currency})
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-white">
-                Verified New Retailers &amp; Second-Hand Marketplaces
+                Mapped New Retailers &amp; Second-Hand Marketplaces
               </h2>
             </div>
             <Link
@@ -577,7 +577,7 @@ export function HomeClient({ counts }: HomeClientProps) {
             idx: "03",
             icon: Database,
             title: "Real Open-Dataset Backbone",
-            body: `Backed by ${counts.datasetParts.toLocaleString()} indexed records from docyx/pc-part-dataset (MIT), plus 24h DB-cached live SerpApi & Crawl4AI pricing.`,
+            body: `Backed by ${counts.datasetParts.toLocaleString()} indexed records from docyx/pc-part-dataset (MIT), plus persistent Cloudflare D1 storage, Workers AI, and live public store APIs with zero fake prices.`,
             href: "/ai-advisor",
           },
         ].map((f) => {

@@ -87,6 +87,13 @@ export const PHONE_CATEGORIES = [
   { key: "phone_budget", label: "Value / Budget" },
 ] as const;
 
+/**
+ * StoreListingDTO — ZERO fabricated prices.
+ * - When `verified === true`: `priceLocal` is a real live quote fetched from a store API/SerpApi,
+ *   `url` is the EXACT product page URL, and `verifiedAt` is the UTC ISO timestamp.
+ * - When `verified === false`: `priceLocal` is strictly `null`, `isSearchLink === true`,
+ *   and `url` is a clearly labeled direct search link for that retailer.
+ */
 export interface StoreListingDTO {
   id: string;
   productId: string;
@@ -95,7 +102,8 @@ export interface StoreListingDTO {
   storeName: string;
   storeType: "NEW" | "USED";
   condition: Condition;
-  priceLocal: number;
+  title?: string;
+  priceLocal: number | null;
   currency: string;
   shippingCost: number;
   deliveryDaysMin: number;
@@ -106,6 +114,10 @@ export interface StoreListingDTO {
   inStock: boolean;
   sellerRating: number;
   isLive: boolean;
+  verified: boolean;
+  isSearchLink?: boolean;
+  source?: string | null;
+  verifiedAt?: string | null;
   updatedAt?: string;
 }
 
@@ -122,6 +134,8 @@ export interface ProductDTO {
   priceUsdNew: number;
   priceUsdUsed?: number | null;
   priceUsdRefurb?: number | null;
+  refMsrpLocal?: number;
+  refCurrency?: string;
   rating: number;
   reviewCount: number;
   stockStatus: string;
@@ -139,7 +153,13 @@ export interface ProductDTO {
   releaseYear: number;
   isFeatured: boolean;
   source: string;
+  /** Real verified live quotes ONLY (sorted in-stock first, lowest price first). */
+  verifiedListings: StoreListingDTO[];
+  /** Search directory links for stores that don't have a live verified quote yet (priceLocal: null). */
+  searchLinks: StoreListingDTO[];
+  /** Combined array: verifiedListings first, then searchLinks. */
   listings: StoreListingDTO[];
+  /** Only populated from VERIFIED live quotes (never fabricated!). */
   bestNewListing?: StoreListingDTO | null;
   bestUsedListing?: StoreListingDTO | null;
   bestOverallListing?: StoreListingDTO | null;
@@ -177,7 +197,7 @@ export interface CompatibilityReport {
 }
 
 export interface CartItem {
-  id: string; // productId + storeKey + condition
+  id: string;
   productId: string;
   slug: string;
   name: string;
@@ -190,7 +210,8 @@ export interface CartItem {
   storeType: "NEW" | "USED";
   region: RegionCode;
   currency: string;
-  unitPrice: number;
+  /** Strictly null when item was added as an unverified store search link. */
+  unitPrice: number | null;
   shippingCost: number;
   quantity: number;
   deliveryDaysMin: number;
@@ -199,6 +220,9 @@ export interface CartItem {
   paymentMethods: PaymentMethod[];
   url: string;
   sellerRating: number;
+  verified: boolean;
+  verifiedAt?: string | null;
+  source?: string | null;
 }
 
 export type ChecklistStage = "ordered" | "shipped" | "delivered";
@@ -219,10 +243,11 @@ export interface AIBuildItem {
   name: string;
   productId?: string;
   condition: Condition;
-  priceLocal: number;
+  priceLocal: number | null;
   storeName: string;
   storeUrl: string;
   reason: string;
+  verified?: boolean;
 }
 
 export interface AIBuildOption {
@@ -241,7 +266,7 @@ export interface AIBuildOption {
 
 export interface AIRecommendationResponse {
   id: string;
-  source: "gemini" | "local-fallback";
+  source: "gemini" | "workers-ai" | "local-fallback";
   domain: Domain;
   region: RegionCode;
   currency: string;
@@ -255,6 +280,31 @@ export interface AIRecommendationResponse {
   allUsed: AIBuildOption;
   hybrid: AIBuildOption;
   followUpTips: string[];
+}
+
+export interface ChatVerifiedQuote {
+  id: string;
+  storeKey: string;
+  storeName: string;
+  condition: Condition;
+  title: string;
+  priceLocal: number;
+  currency: string;
+  exactUrl: string;
+  inStock: boolean;
+  source: string;
+  verifiedAt: string;
+}
+
+export interface AIChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  modelUsed?: string;
+  searchQueries?: string[];
+  verifiedListings?: ChatVerifiedQuote[];
+  webSources?: Array<{ title: string; url: string }>;
+  createdAt: string;
 }
 
 export interface AuthUserDTO {

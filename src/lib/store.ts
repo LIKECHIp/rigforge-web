@@ -110,7 +110,7 @@ function makeCartItem(product: ProductDTO, listing: StoreListingDTO, qty = 1): C
     storeType: listing.storeType,
     region: listing.region,
     currency: listing.currency,
-    unitPrice: listing.priceLocal,
+    unitPrice: listing.verified ? listing.priceLocal : null,
     shippingCost: listing.shippingCost,
     quantity: qty,
     deliveryDaysMin: listing.deliveryDaysMin,
@@ -119,6 +119,9 @@ function makeCartItem(product: ProductDTO, listing: StoreListingDTO, qty = 1): C
     paymentMethods: listing.paymentMethods,
     url: listing.url,
     sellerRating: listing.sellerRating,
+    verified: Boolean(listing.verified && listing.priceLocal !== null),
+    verifiedAt: listing.verifiedAt ?? null,
+    source: listing.source ?? null,
   };
 }
 
@@ -271,7 +274,7 @@ export const useRigforgeStore = create<RigforgeState>()(
       clearToast: () => set({ toast: null }),
     }),
     {
-      name: "rigforge-state-v1",
+      name: "rigforge-state-v2",
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         activeDomain: s.activeDomain,

@@ -40,7 +40,7 @@ interface PriceAlertRecord {
   region: string;
   currency: string;
   targetPrice: number;
-  currentPrice: number;
+  currentPrice: number | null;
   condition: string;
   email: string;
   status: string;
@@ -143,7 +143,7 @@ export default function DashboardPage() {
         region,
         currency: regionCfg.currency,
         targetPrice: Number(target),
-        currentPrice: Math.round(Number(target) * 1.12),
+        lastVerifiedPrice: null,
         condition: alertCond,
         email: alertEmail.trim() || user?.email || "",
       }),
@@ -291,7 +291,8 @@ export default function DashboardPage() {
                       </span>
                     </div>
                     <div className="font-mono text-[11px] text-slate-400 mt-0.5">
-                      {a.email} · {a.region} · Target {formatMoney(a.targetPrice, a.currency)} (Current {formatMoney(a.currentPrice, a.currency)})
+                      {a.email} · {a.region} · Target {formatMoney(a.targetPrice, a.currency)}
+                      {a.currentPrice !== null ? ` (Last Verified ${formatMoney(a.currentPrice, a.currency)})` : " (Awaiting live quote)"}
                     </div>
                   </div>
                   <button type="button" onClick={() => deleteAlert(a.id)} className="text-slate-500 hover:text-rose-400 p-1 cursor-pointer" aria-label="Delete alert">
@@ -344,7 +345,7 @@ export default function DashboardPage() {
             className="w-full rounded-lg border border-white/[0.1] bg-black/35 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
           />
           <button type="submit" className="w-full rounded-xl bg-amber-400 py-2.5 text-xs font-bold text-[#07090F] hover:bg-amber-300 cursor-pointer">
-            Create DB-Backed Alert
+            Create Persistent Alert (D1)
           </button>
         </form>
       </section>

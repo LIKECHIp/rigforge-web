@@ -931,66 +931,51 @@ export function getStoreDefinition(regionCode: RegionCode, storeKey: string): St
   return getRegionConfig(regionCode).stores.find((s) => s.key === storeKey);
 }
 
-/** Deterministic pseudo-hash in [-1, 1] so fallback regional store deltas look realistic and stable. */
-export function stableVariance(seed: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return ((h >>> 0) % 1000) / 500 - 1;
-}
-
-export function buildStoreListingsForProduct(params: {
+/**
+ * Returns honest store search links ONLY — ZERO fabricated prices.
+ * Real prices come strictly from live store APIs / SerpApi verified in Cloudflare D1.
+ */
+export function buildStoreSearchLinksForProduct(params: {
   productId: string;
   productName: string;
   domain: Domain;
-  priceUsdNew: number;
-  priceUsdUsed?: number | null;
-  priceUsdRefurb?: number | null;
   region: RegionCode;
 }) {
   const cfg = getRegionConfig(params.region);
   const eligible = cfg.stores.filter((s) => s.domains.includes(params.domain));
-  const now = Date.now();
-  const expiresAt = new Date(now + 1000 * 60 * 60 * 24);
 
-  return eligible.map((store) => {
+  return eligible.map((store, idx) => {
     const isUsedStore = store.type === "USED";
     const condition: Condition = isUsedStore
-      ? store.supportsRefurbished && params.priceUsdRefurb
+      ? store.supportsRefurbished
         ? "REFURBISHED"
         : "USED"
       : "NEW";
-    const baseUsd =
-      condition === "REFURBISHED"
-        ? params.priceUsdRefurb ?? params.priceUsdUsed ?? params.priceUsdNew * 0.72
-        : condition === "USED"
-          ? params.priceUsdUsed ?? params.priceUsdNew * 0.65
-          : params.priceUsdNew;
-
-    const jitter = 1 + stableVariance(`${params.productId}:${store.key}`) * 0.045;
-    const priceLocal = usdToLocalRounded(baseUsd * store.priceMultiplier * jitter, params.region);
 
     return {
+      id: `${params.productId}:search:${params.region}:${store.key}:${idx}`,
       productId: params.productId,
       region: params.region,
       storeKey: store.key,
       storeName: store.name,
       storeType: store.type,
       condition,
-      priceLocal,
+      title: `Search "${params.productName}" on ${store.name}`,
+      priceLocal: null as number | null,
       currency: cfg.currency,
       shippingCost: localShippingRounded(store.shippingBaseUsd, params.region),
       deliveryDaysMin: store.deliveryDaysMin,
       deliveryDaysMax: store.deliveryDaysMax,
       deliveryLabel: store.deliveryLabel,
-      paymentMethodsJson: JSON.stringify(store.paymentMethods),
+      paymentMethods: store.paymentMethods,
       url: store.searchUrl(params.productName),
-      inStock: stableVariance(`${params.productId}:stock:${store.key}`) > -0.88,
+      inStock: true,
       sellerRating: store.sellerRating,
       isLive: false,
-      expiresAt,
+      verified: false,
+      isSearchLink: true,
+      source: "store-search-link",
+      verifiedAt: null as string | null,
     };
   });
 }

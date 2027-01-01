@@ -1,23 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { getExistingGuestId, getOrCreateGuestId, getSessionUser, isRequestHttps } from "@/lib/auth";
-import { safeJsonParse } from "@/lib/format";
+import { workerFetch } from "@/lib/worker-client";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const user = await getSessionUser();
-  const guestId = await getExistingGuestId();
-  const ownerKey = user ? `user:${user.id}` : guestId ? `guest:${guestId}` : null;
-  if (!ownerKey) return NextResponse.json({ cart: [], checklist: {} });
+  try {
+    const user = await getSessionUser();
+    const guestId = await getExistingGuestId();
+    const ownerKey = user ? `user:${user.id}` : guestId ? `guest:${guestId}` : null;
+    if (!ownerKey) return NextResponse.json({ cart: [], checklist: {} });
 
-  const state = await prisma.procurementState.findUnique({ where: { ownerKey } });
-  if (!state) return NextResponse.json({ cart: [], checklist: {} });
-  return NextResponse.json({
-    cart: safeJsonParse(state.cartJson, []),
-    checklist: safeJsonParse(state.checklistJson, {}),
-    updatedAt: state.updatedAt.toISOString(),
-  });
+    const data = await workerFetch<{ cart?: unknown[]; checklist?: Record<string, unknown>; updatedAt?: string | null }>(
+      `/procurement/${encodeURIComponent(ownerKey)}`
+    );
+    return NextResponse.json({
+      cart: data.cart ?? [],
+      checklist: data.checklist ?? {},
+      updatedAt: data.updatedAt ?? null,
+    });
+  } catch {
+    return NextResponse.json({ cart: [], checklist: {} });
+  }
 }
 
 export async function PUT(req: NextRequest) {
@@ -27,21 +31,19 @@ export async function PUT(req: NextRequest) {
     const guestId = user ? null : await getOrCreateGuestId(isRequestHttps(req));
     const ownerKey = user ? `user:${user.id}` : `guest:${guestId}`;
 
-    const saved = await prisma.procurementState.upsert({
-      where: { ownerKey },
-      update: {
-        cartJson: JSON.stringify(Array.isArray(body.cart) ? body.cart : []),
-        checklistJson: JSON.stringify(body.checklist ?? {}),
-      },
-      create: {
-        ownerKey,
-        userId: user?.id ?? null,
-        guestId,
-        cartJson: JSON.stringify(Array.isArray(body.cart) ? body.cart : []),
-        checklistJson: JSON.stringify(body.checklist ?? {}),
-      },
-    });
-    return NextResponse.json({ ok: true, updatedAt: saved.updatedAt.toISOString() });
+    const data = await workerFetch<{ ok: boolean; updatedAt?: string }>(
+      `/procurement/${encodeURIComponent(ownerKey)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          userId: user?.id ?? null,
+          guestId,
+          cart: Array.isArray(body.cart) ? body.cart : [],
+          checklist: body.checklist ?? {},
+        }),
+      }
+    );
+    return NextResponse.json(data);
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Sync failed" },

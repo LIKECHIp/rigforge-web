@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     const limit = sp.get("limit") ? Number(sp.get("limit")) : 120;
     const includeDataset = sp.get("includeDataset") === "1" || sp.get("includeDataset") === "true";
 
-    const [{ products, datasetMatches, region: resolvedRegion }, datasetTotal] = await Promise.all([
+    const [{ products, datasetMatches, region: resolvedRegion, verifiedCount }, datasetTotal] = await Promise.all([
       queryProducts({
         domain,
         region,
@@ -60,6 +60,7 @@ export async function GET(req: NextRequest) {
       domain,
       region: resolvedRegion,
       total: products.length,
+      verifiedCount,
       datasetTotal,
       brands,
       products,

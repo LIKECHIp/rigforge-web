@@ -25,7 +25,9 @@ export function CartDrawer() {
     byStore.set(item.storeName, list);
   }
   const currency = cart[0]?.currency ?? "INR";
-  const subtotal = cart.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+  const verifiedItems = cart.filter((i) => i.verified && i.unitPrice !== null);
+  const unverifiedCount = cart.length - verifiedItems.length;
+  const subtotal = verifiedItems.reduce((s, i) => s + (i.unitPrice ?? 0) * i.quantity, 0);
   const shipping = Array.from(byStore.values()).reduce(
     (acc, items) => acc + Math.max(...items.map((x) => x.shippingCost), 0),
     0
@@ -145,7 +147,9 @@ export function CartDrawer() {
                         Store <ExternalLink className="h-2.5 w-2.5" />
                       </a>
                       <span className="font-mono text-sm font-semibold text-white">
-                        {formatMoney(item.unitPrice * item.quantity, item.currency)}
+                        {item.verified && item.unitPrice !== null
+                          ? formatMoney(item.unitPrice * item.quantity, item.currency)
+                          : "Verify live"}
                       </span>
                     </div>
                   </div>
@@ -167,9 +171,14 @@ export function CartDrawer() {
                 <span className="font-mono text-slate-200">{shipping === 0 ? "Free" : formatMoney(shipping, currency)}</span>
               </div>
               <div className="flex justify-between pt-2 border-t border-white/[0.08] text-sm font-semibold text-white">
-                <span>Estimated Total</span>
+                <span>Verified Subtotal</span>
                 <span className="font-mono text-cyan-300">{formatMoney(subtotal + shipping, currency)}</span>
               </div>
+              {unverifiedCount > 0 && (
+                <div className="text-[10px] font-mono text-amber-300">
+                  + {unverifiedCount} unverified item{unverifiedCount === 1 ? "" : "s"} (verify on store link)
+                </div>
+              )}
             </div>
             <Link
               href="/checkout-planner"

@@ -89,7 +89,7 @@ export function AuthModal() {
                 <div className="font-display text-base font-bold text-white">{user.name}</div>
                 <div className="font-mono text-xs text-slate-400">{user.email}</div>
                 <div className="pt-2 flex items-center gap-2 text-[11px] text-emerald-300">
-                  <Shield className="h-3.5 w-3.5" /> HTTP-Only JWT session active · Cloud/DB builds synced
+                  <Shield className="h-3.5 w-3.5" /> HTTP-Only JWT session active · Cloudflare D1 synced
                 </div>
               </div>
               <button
@@ -176,7 +176,7 @@ export function AuthModal() {
                   }}
                   className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-400/25 bg-amber-500/[0.06] px-3 py-2 text-[11px] text-amber-200 hover:bg-amber-500/12 cursor-pointer"
                 >
-                  <Sparkles className="h-3 w-3" /> Fill seeded local account (demo@rigforge.gg)
+                  <Sparkles className="h-3 w-3" /> Fill demo account (demo@rigforge.gg)
                 </button>
               )}
 

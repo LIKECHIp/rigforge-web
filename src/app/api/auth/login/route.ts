@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
 import { isRequestHttps, setSessionCookie, signSessionToken, verifyPassword } from "@/lib/auth";
+import { workerFetch } from "@/lib/worker-client";
 import type { RegionCode } from "@/lib/types";
 
 const loginSchema = z.object({
@@ -18,8 +18,19 @@ export async function POST(req: NextRequest) {
     }
 
     const email = parsed.data.email.trim().toLowerCase();
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
+    const data = await workerFetch<{
+      user: {
+        id: string;
+        email: string;
+        name: string;
+        password_hash: string;
+        role: string;
+        region: string;
+      } | null;
+    }>(`/users/by-email?email=${encodeURIComponent(email)}`);
+
+    const user = data?.user;
+    if (!user || !verifyPassword(parsed.data.password, user.password_hash)) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
     }
 
@@ -36,7 +47,7 @@ export async function POST(req: NextRequest) {
         id: user.id,
         email: user.email,
         name: user.name,
-        region: user.region as RegionCode,
+        region: (user.region || "IN") as RegionCode,
         role: user.role,
       },
     });

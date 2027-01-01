@@ -1,16 +1,16 @@
 import { prisma } from "./prisma";
-import { buildStoreListingsForProduct, getRegionConfig } from "./regions";
+import { buildStoreSearchLinksForProduct, getRegionConfig, usdToLocalRounded } from "./regions";
 import { safeJsonParse } from "./format";
+import { workerFetch, type LiveVerifiedListingDTO } from "./worker-client";
 import type {
   Domain,
-  PaymentMethod,
   ProductDTO,
   RegionCode,
   StoreListingDTO,
   TierRank,
 } from "./types";
 
-type ProductWithListings = {
+type ProductRow = {
   id: string;
   slug: string;
   name: string;
@@ -40,83 +40,145 @@ type ProductWithListings = {
   releaseYear: number;
   isFeatured: boolean;
   source: string;
-  listings: {
-    id: string;
-    productId: string;
-    region: string;
-    storeKey: string;
-    storeName: string;
-    storeType: string;
-    condition: string;
-    priceLocal: number;
-    currency: string;
-    shippingCost: number;
-    deliveryDaysMin: number;
-    deliveryDaysMax: number;
-    deliveryLabel: string;
-    paymentMethodsJson: string;
-    url: string;
-    inStock: boolean;
-    sellerRating: number;
-    isLive: boolean;
-    updatedAt: Date;
-  }[];
 };
 
-function mapListing(l: ProductWithListings["listings"][number]): StoreListingDTO {
-  return {
-    id: l.id,
-    productId: l.productId,
-    region: l.region as RegionCode,
-    storeKey: l.storeKey,
-    storeName: l.storeName,
-    storeType: l.storeType as "NEW" | "USED",
-    condition: l.condition as StoreListingDTO["condition"],
-    priceLocal: l.priceLocal,
-    currency: l.currency,
-    shippingCost: l.shippingCost,
-    deliveryDaysMin: l.deliveryDaysMin,
-    deliveryDaysMax: l.deliveryDaysMax,
-    deliveryLabel: l.deliveryLabel,
-    paymentMethods: safeJsonParse<PaymentMethod[]>(l.paymentMethodsJson, ["CARD"]),
-    url: l.url,
-    inStock: l.inStock,
-    sellerRating: l.sellerRating,
-    isLive: l.isLive,
-    updatedAt: l.updatedAt.toISOString(),
-  };
+/** Extract discriminating model tokens so we only attach verified D1 quotes to the RIGHT product! */
+function getProductMatchTokens(name: string): { modelDigits: string[]; words: string[] } {
+  const lower = name.toLowerCase();
+  const modelDigits = Array.from(
+    new Set(
+      (lower.match(/\b(?:rtx|gtx|rx|i[3579])?\s*\d{3,5}[a-z0-9]*\b/g) || [])
+        .map((m) => m.replace(/[^0-9]/g, ""))
+        .filter((d) => d.length >= 4)
+    )
+  );
+  const stop = new Set([
+    "nvidia", "geforce", "amd", "radeon", "intel", "core", "apple", "samsung", "google",
+    "gaming", "wifi", "edition", "series", "graphics", "card", "processor", "ddr4", "ddr5",
+    "nvme", "pcie", "gen4", "gen5", "atx", "matx", "itx", "gb", "tb", "oc", "pro", "max",
+    "black", "white", "gold", "bronze", "plus", "modular", "rgb", "ssd", "ram", "kit",
+  ]);
+  const words = lower
+    .replace(/[^a-z0-9 ]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !stop.has(w) && !/^\d+$/.test(w));
+  return { modelDigits, words };
 }
 
-export function mapProductToDTO(p: ProductWithListings, region: RegionCode): ProductDTO {
-  let listings: StoreListingDTO[] = p.listings
-    .filter((l) => l.region === region)
-    .map(mapListing);
+function matchVerifiedListingsToProduct(
+  product: ProductRow,
+  allVerified: LiveVerifiedListingDTO[],
+  region: RegionCode
+): StoreListingDTO[] {
+  const cfg = getRegionConfig(region);
+  const { modelDigits, words } = getProductMatchTokens(product.name);
+  const pLower = product.name.toLowerCase();
+  const wantsTi = /\bti\b/.test(pLower);
+  const wantsSuper = /\bsuper\b/.test(pLower);
+  const wantsXt = /\bxt\b/.test(pLower);
+  const wantsX3d = /\bx3d\b/.test(pLower);
+  const wants12gb = /\b12\s?gb\b/.test(pLower);
 
-  // Dynamically synthesize deep-linked regional store offers if this region wasn't pre-cached in DB
-  if (listings.length === 0) {
-    listings = buildStoreListingsForProduct({
-      productId: p.id,
-      productName: p.name,
-      domain: p.domain as Domain,
-      priceUsdNew: p.priceUsdNew,
-      priceUsdUsed: p.priceUsdUsed,
-      priceUsdRefurb: p.priceUsdRefurb,
-      region,
-    }).map((l, idx) => ({
-      ...l,
-      id: `${p.id}-${region}-${idx}`,
-      paymentMethods: safeJsonParse<PaymentMethod[]>(l.paymentMethodsJson, ["CARD"]),
-      updatedAt: new Date().toISOString(),
-    }));
+  const matched = allVerified.filter((vl) => {
+    if (vl.productId && vl.productId === product.id) return true;
+    const t = vl.title.toLowerCase();
+
+    // Strong model-digit match required when product has 4+ digit model numbers
+    if (modelDigits.length > 0 && !modelDigits.every((d) => t.includes(d))) return false;
+
+    // Avoid mixing base GPU with Ti / Super / XT / X3D variants or desktops
+    if (product.category === "gpu") {
+      if (/\b(laptop|notebook|desktop pc|prebuilt|workstation)\b/i.test(t) && !/graphics card|gpu/i.test(t)) return false;
+      if (!wantsTi && /\bti\b/.test(t)) return false;
+      if (!wantsSuper && /\bsuper\b/.test(t)) return false;
+      if (!wantsXt && /\bxt\b/.test(t)) return false;
+      if (wants12gb && /\b8\s?gb\b/.test(t) && !/\b12\s?gb\b/.test(t)) return false;
+    }
+    if (product.category === "cpu" && !wantsX3d && /\bx3d\b/.test(t)) return false;
+
+    if (modelDigits.length === 0) {
+      if (words.length < 2) return false;
+      const hits = words.filter((w) => t.includes(w));
+      return hits.length >= Math.min(words.length, Math.max(2, Math.ceil(words.length * 0.65)));
+    }
+    // Check at least 1 meaningful brand/line word matches if no explicit productId
+    const brandWord = product.brand.toLowerCase().split(" ")[0];
+    const extraWords = words.filter((w) => w !== brandWord);
+    if (extraWords.length > 0 && !extraWords.some((w) => t.includes(w))) {
+      // Allow GPU/CPU chip matches like "ZOTAC RTX 3060 12GB" matching "NVIDIA GeForce RTX 3060 12GB"
+      if (product.category !== "gpu" && product.category !== "cpu") return false;
+    }
+    return true;
+  });
+
+  return matched
+    .sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.priceLocal - b.priceLocal)
+    .map((vl) => {
+      const storeMeta = cfg.stores.find((s) => s.key === vl.storeKey);
+      return {
+        id: vl.id,
+        productId: product.id,
+        region,
+        storeKey: vl.storeKey,
+        storeName: vl.storeName,
+        storeType: vl.condition === "NEW" ? "NEW" : "USED",
+        condition: vl.condition,
+        title: vl.title,
+        priceLocal: vl.priceLocal,
+        currency: vl.currency,
+        shippingCost: 0,
+        deliveryDaysMin: storeMeta?.deliveryDaysMin ?? 3,
+        deliveryDaysMax: storeMeta?.deliveryDaysMax ?? 7,
+        deliveryLabel: storeMeta?.deliveryLabel ?? (vl.inStock ? "Live Store Dispatch" : "Currently Out of Stock"),
+        paymentMethods: storeMeta?.paymentMethods ?? ["UPI", "CARD"],
+        url: vl.exactUrl,
+        inStock: vl.inStock,
+        sellerRating: storeMeta?.sellerRating ?? 4.6,
+        isLive: true,
+        verified: true,
+        isSearchLink: false,
+        source: vl.source,
+        verifiedAt: vl.verifiedAt,
+        updatedAt: vl.verifiedAt,
+      };
+    });
+}
+
+async function fetchVerifiedPool(region: RegionCode, domain: Domain): Promise<LiveVerifiedListingDTO[]> {
+  try {
+    const res = await workerFetch<{ listings?: LiveVerifiedListingDTO[] }>(
+      `/verified/list?region=${encodeURIComponent(region)}&domain=${encodeURIComponent(domain)}`,
+      { timeoutMs: 4000 }
+    );
+    return Array.isArray(res?.listings) ? res.listings : [];
+  } catch {
+    return [];
   }
+}
 
-  const inStockListings = listings.filter((l) => l.inStock);
-  const pool = inStockListings.length > 0 ? inStockListings : listings;
-  const newPool = pool.filter((l) => l.condition === "NEW").sort((a, b) => a.priceLocal - b.priceLocal);
-  const usedPool = pool
-    .filter((l) => l.condition === "USED" || l.condition === "REFURBISHED")
-    .sort((a, b) => a.priceLocal - b.priceLocal);
-  const allSorted = [...pool].sort((a, b) => a.priceLocal - b.priceLocal);
+export function mapProductToDTO(
+  p: ProductRow,
+  region: RegionCode,
+  verifiedPool: LiveVerifiedListingDTO[] = []
+): ProductDTO {
+  const cfg = getRegionConfig(region);
+  const verifiedListings = matchVerifiedListingsToProduct(p, verifiedPool, region);
+  const searchLinks: StoreListingDTO[] = buildStoreSearchLinksForProduct({
+    productId: p.id,
+    productName: p.name,
+    domain: p.domain as Domain,
+    region,
+  });
+
+  // ZERO fabricated prices: best* listings come ONLY from real verified live quotes!
+  const inStockVerified = verifiedListings.filter((l) => l.inStock);
+  const vPool = inStockVerified.length > 0 ? inStockVerified : verifiedListings;
+  const bestNew = vPool.filter((l) => l.condition === "NEW").sort((a, b) => (a.priceLocal ?? 0) - (b.priceLocal ?? 0))[0] ?? null;
+  const bestUsed =
+    vPool
+      .filter((l) => l.condition === "USED" || l.condition === "REFURBISHED")
+      .sort((a, b) => (a.priceLocal ?? 0) - (b.priceLocal ?? 0))[0] ?? null;
+  const bestOverall = [...vPool].sort((a, b) => (a.priceLocal ?? 0) - (b.priceLocal ?? 0))[0] ?? null;
 
   return {
     id: p.id,
@@ -131,6 +193,8 @@ export function mapProductToDTO(p: ProductWithListings, region: RegionCode): Pro
     priceUsdNew: p.priceUsdNew,
     priceUsdUsed: p.priceUsdUsed,
     priceUsdRefurb: p.priceUsdRefurb,
+    refMsrpLocal: usdToLocalRounded(p.priceUsdNew, region),
+    refCurrency: cfg.currency,
     rating: p.rating,
     reviewCount: p.reviewCount,
     stockStatus: p.stockStatus,
@@ -148,10 +212,12 @@ export function mapProductToDTO(p: ProductWithListings, region: RegionCode): Pro
     releaseYear: p.releaseYear,
     isFeatured: p.isFeatured,
     source: p.source,
-    listings: allSorted,
-    bestNewListing: newPool[0] ?? null,
-    bestUsedListing: usedPool[0] ?? null,
-    bestOverallListing: allSorted[0] ?? null,
+    verifiedListings,
+    searchLinks,
+    listings: [...verifiedListings, ...searchLinks],
+    bestNewListing: bestNew,
+    bestUsedListing: bestUsed,
+    bestOverallListing: bestOverall,
   };
 }
 
@@ -176,31 +242,15 @@ export interface ProductQueryOptions {
 
 export async function queryProducts(opts: ProductQueryOptions) {
   const region = getRegionConfig(opts.region).code;
-  const where: Record<string, unknown> = {
-    domain: opts.domain, // STRICT domain isolation!
-  };
+  const where: Record<string, unknown> = { domain: opts.domain };
 
-  if (opts.category && opts.category !== "all") {
-    where.category = opts.category;
-  }
-  if (opts.brand && opts.brand !== "all") {
-    where.brand = opts.brand;
-  }
-  if (opts.tier && opts.tier !== "all") {
-    where.tierRank = opts.tier;
-  }
-  if (opts.featured) {
-    where.isFeatured = true;
-  }
-  if (opts.socket) {
-    where.socket = opts.socket;
-  }
-  if (opts.ramType) {
-    where.ramType = opts.ramType;
-  }
-  if (opts.formFactor) {
-    where.formFactor = opts.formFactor;
-  }
+  if (opts.category && opts.category !== "all") where.category = opts.category;
+  if (opts.brand && opts.brand !== "all") where.brand = opts.brand;
+  if (opts.tier && opts.tier !== "all") where.tierRank = opts.tier;
+  if (opts.featured) where.isFeatured = true;
+  if (opts.socket) where.socket = opts.socket;
+  if (opts.ramType) where.ramType = opts.ramType;
+  if (opts.formFactor) where.formFactor = opts.formFactor;
   if (opts.search && opts.search.trim().length > 0) {
     const q = opts.search.trim();
     where.OR = [
@@ -213,52 +263,46 @@ export async function queryProducts(opts: ProductQueryOptions) {
     ];
   }
 
-  const rows = await prisma.product.findMany({
-    where,
-    include: {
-      listings: {
-        where: { region },
-      },
-    },
-    orderBy: [{ isFeatured: "desc" }, { performanceScore: "desc" }],
-    take: opts.limit ? Math.min(opts.limit, 250) : 120,
-  });
+  const [rows, verifiedPool] = await Promise.all([
+    prisma.product.findMany({
+      where,
+      orderBy: [{ isFeatured: "desc" }, { performanceScore: "desc" }],
+      take: opts.limit ? Math.min(opts.limit, 250) : 120,
+    }),
+    fetchVerifiedPool(region, opts.domain),
+  ]);
 
-  let mapped = rows.map((r) => mapProductToDTO(r, region));
+  let mapped = rows.map((r) => mapProductToDTO(r, region, verifiedPool));
 
-  // Filter by condition / local price post-mapping so currency scaling is exact
   if (opts.condition && opts.condition !== "ALL") {
-    mapped = mapped.filter((p) =>
-      p.listings.some((l) => l.condition === opts.condition && l.inStock)
-    );
+    const hasVerified = mapped.some((p) => p.verifiedListings.some((l) => l.condition === opts.condition));
+    if (hasVerified) {
+      mapped = mapped.filter((p) => p.verifiedListings.some((l) => l.condition === opts.condition));
+    }
   }
 
-  const effectivePrice = (p: ProductDTO) => {
-    if (opts.condition === "NEW") return p.bestNewListing?.priceLocal ?? p.bestOverallListing?.priceLocal ?? 0;
-    if (opts.condition === "USED" || opts.condition === "REFURBISHED") {
-      return p.bestUsedListing?.priceLocal ?? p.bestOverallListing?.priceLocal ?? 0;
-    }
-    return p.bestOverallListing?.priceLocal ?? 0;
-  };
+  const sortPrice = (p: ProductDTO) =>
+    p.bestOverallListing?.priceLocal ?? p.refMsrpLocal ?? Number.MAX_SAFE_INTEGER;
 
   if (typeof opts.minPrice === "number" && opts.minPrice > 0) {
-    mapped = mapped.filter((p) => effectivePrice(p) >= opts.minPrice!);
+    mapped = mapped.filter((p) => (p.bestOverallListing?.priceLocal ?? p.refMsrpLocal ?? 0) >= opts.minPrice!);
   }
   if (typeof opts.maxPrice === "number" && opts.maxPrice > 0) {
-    mapped = mapped.filter((p) => effectivePrice(p) <= opts.maxPrice!);
+    mapped = mapped.filter((p) => (p.bestOverallListing?.priceLocal ?? p.refMsrpLocal ?? 0) <= opts.maxPrice!);
   }
 
-  // Sort
   const sort = opts.sort ?? "featured";
   mapped.sort((a, b) => {
-    if (sort === "price_asc") return effectivePrice(a) - effectivePrice(b);
-    if (sort === "price_desc") return effectivePrice(b) - effectivePrice(a);
+    if (sort === "price_asc") return sortPrice(a) - sortPrice(b);
+    if (sort === "price_desc") return sortPrice(b) - sortPrice(a);
     if (sort === "rating") return b.rating - a.rating || b.reviewCount - a.reviewCount;
     if (sort === "performance") return b.performanceScore - a.performanceScore;
-    return Number(b.isFeatured) - Number(a.isFeatured) || b.performanceScore - a.performanceScore;
+    // Bubble verified live quotes gently upward within featured sort
+    const av = a.verifiedListings.length > 0 ? 1 : 0;
+    const bv = b.verifiedListings.length > 0 ? 1 : 0;
+    return bv - av || Number(b.isFeatured) - Number(a.isFeatured) || b.performanceScore - a.performanceScore;
   });
 
-  // Also search the 66,778+ indexed open-dataset PC parts ONLY when domain === "PC"
   let datasetMatches: {
     id: number;
     name: string;
@@ -275,12 +319,8 @@ export async function queryProducts(opts: ProductQueryOptions) {
 
   if (opts.domain === "PC" && opts.includeDataset && opts.search && opts.search.trim().length >= 2) {
     const qLower = opts.search.trim().toLowerCase();
-    const dsWhere: Record<string, unknown> = {
-      searchText: { contains: qLower },
-    };
-    if (opts.category && opts.category !== "all") {
-      dsWhere.category = opts.category;
-    }
+    const dsWhere: Record<string, unknown> = { searchText: { contains: qLower } };
+    if (opts.category && opts.category !== "all") dsWhere.category = opts.category;
     const dsRows = await prisma.datasetPart.findMany({
       where: dsWhere,
       take: 24,
@@ -301,5 +341,12 @@ export async function queryProducts(opts: ProductQueryOptions) {
     }));
   }
 
-  return { products: mapped, datasetMatches, region };
+  return {
+    products: mapped,
+    datasetMatches,
+    region,
+    verifiedCount: mapped.filter((p) => p.verifiedListings.length > 0).length,
+  };
 }
+
+export { fetchVerifiedPool };

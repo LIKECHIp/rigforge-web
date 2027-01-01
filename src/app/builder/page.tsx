@@ -113,7 +113,9 @@ function BuilderInner() {
           if (!prod) continue;
           const mode: SlotConditionMode =
             it.condition === "USED" || it.condition === "REFURBISHED" ? "USED_ONLY" : "BEST_VALUE";
-          const listing = mode === "USED_ONLY" ? prod.bestUsedListing ?? prod.bestOverallListing : prod.bestOverallListing;
+          const listing =
+            (mode === "USED_ONLY" ? prod.bestUsedListing ?? prod.bestOverallListing : prod.bestOverallListing) ??
+            prod.searchLinks[0];
           if (listing) next[it.slot] = { product: prod, conditionMode: mode, selectedListing: listing };
         }
         replaceBuild(next);
@@ -142,24 +144,32 @@ function BuilderInner() {
   const compat = useMemo(() => evaluateCompatibility(mounted ? build : {}), [build, mounted]);
   const selectedCount = mounted ? getSelectedSlotCount(build) : 0;
 
-  // Refresh displayed listing prices cleanly when region changes
-  const totalPrice = useMemo(() => {
-    if (!mounted) return 0;
-    return (Object.values(build) as Array<BuildState[PCSlotKey]>).reduce((sum, entry) => {
-      if (!entry) return sum;
+  // Refresh displayed verified prices cleanly when region changes — ZERO fabricated totals!
+  const { verifiedTotal, unverifiedCount } = useMemo(() => {
+    if (!mounted) return { verifiedTotal: 0, unverifiedCount: 0 };
+    let vSum = 0;
+    let unv = 0;
+    for (const entry of Object.values(build) as Array<BuildState[PCSlotKey]>) {
+      if (!entry) continue;
       const fresh = catalog.find((p) => p.id === entry.product.id);
-      if (fresh) {
-        const l =
-          entry.conditionMode === "NEW_ONLY"
-            ? fresh.bestNewListing ?? fresh.bestOverallListing
-            : entry.conditionMode === "USED_ONLY"
-              ? fresh.bestUsedListing ?? fresh.bestOverallListing
-              : fresh.bestOverallListing;
-        return sum + (l?.priceLocal ?? entry.selectedListing.priceLocal);
+      const l = fresh
+        ? entry.conditionMode === "NEW_ONLY"
+          ? fresh.bestNewListing ?? fresh.bestOverallListing
+          : entry.conditionMode === "USED_ONLY"
+            ? fresh.bestUsedListing ?? fresh.bestOverallListing
+            : fresh.bestOverallListing
+        : entry.selectedListing.verified
+          ? entry.selectedListing
+          : null;
+      if (l && l.verified && l.priceLocal !== null) {
+        vSum += l.priceLocal;
+      } else {
+        unv += 1;
       }
-      return sum + entry.selectedListing.priceLocal;
-    }, 0);
+    }
+    return { verifiedTotal: vSum, unverifiedCount: unv };
   }, [build, catalog, mounted]);
+  const totalPrice = verifiedTotal;
 
   const getActiveEntryDisplay = (slot: PCSlotKey) => {
     const entry = build[slot];
@@ -214,9 +224,12 @@ function BuilderInner() {
     for (const [slot, slug, mode] of map[preset]) {
       const p = bySlug(slug);
       if (!p) continue;
-      const listing = mode === "NEW_ONLY" ? p.bestNewListing : mode === "USED_ONLY" ? p.bestUsedListing : p.bestOverallListing;
-      if (listing ?? p.bestOverallListing) {
-        next[slot] = { product: p, conditionMode: mode, selectedListing: (listing ?? p.bestOverallListing)! };
+      const listing =
+        (mode === "NEW_ONLY" ? p.bestNewListing : mode === "USED_ONLY" ? p.bestUsedListing : p.bestOverallListing) ??
+        p.bestOverallListing ??
+        p.searchLinks[0];
+      if (listing) {
+        next[slot] = { product: p, conditionMode: mode, selectedListing: listing };
       }
     }
     replaceBuild(next);
@@ -250,7 +263,7 @@ function BuilderInner() {
         storeType: l.storeType,
         region: l.region,
         currency: l.currency,
-        unitPrice: l.priceLocal,
+        unitPrice: l.verified ? l.priceLocal : null,
         shippingCost: l.shippingCost,
         quantity: 1,
         deliveryDaysMin: l.deliveryDaysMin,
@@ -259,6 +272,9 @@ function BuilderInner() {
         paymentMethods: l.paymentMethods,
         url: l.url,
         sellerRating: l.sellerRating,
+        verified: Boolean(l.verified && l.priceLocal !== null),
+        verifiedAt: l.verifiedAt ?? null,
+        source: l.source ?? null,
       });
     }
     if (items.length === 0) {
@@ -302,7 +318,9 @@ function BuilderInner() {
           region,
           mode: hasNew && hasUsed ? "hybrid" : hasUsed ? "used" : "new",
           items,
-          totalPriceLocal: totalPrice,
+          totalPriceLocal: verifiedTotal,
+          totalVerifiedLocal: verifiedTotal,
+          unverifiedCount,
           currency: regionCfg.currency,
           estimatedWattage: compat.estimatedWattage,
           compatibility: { status: compat.status, issues: compat.issues },
@@ -440,9 +458,11 @@ function BuilderInner() {
                 ))}
               </div>
 
-              <div className="text-right min-w-[88px]">
-                <div className="font-mono text-sm font-bold text-white">
-                  {formatMoney(disp.listing.priceLocal, disp.listing.currency)}
+              <div className="text-right min-w-[96px]">
+                <div className={`font-mono text-sm font-bold ${disp.listing.verified && disp.listing.priceLocal !== null ? "text-white" : "text-slate-400"}`}>
+                  {disp.listing.verified && disp.listing.priceLocal !== null
+                    ? formatMoney(disp.listing.priceLocal, disp.listing.currency)
+                    : "Unverified"}
                 </div>
                 <a
                   href={disp.listing.url}
@@ -450,7 +470,7 @@ function BuilderInner() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 font-mono text-[10px] text-cyan-300 hover:underline"
                 >
-                  Buy Link <ExternalLink className="h-2.5 w-2.5" />
+                  {disp.listing.verified ? "Live Link" : "Search"} <ExternalLink className="h-2.5 w-2.5" />
                 </a>
               </div>
 
@@ -589,11 +609,16 @@ function BuilderInner() {
             <div className="flex items-end justify-between border-t border-white/[0.1] pt-3">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                  Estimated Rig Total ({regionCfg.currency})
+                  Verified Subtotal ({regionCfg.currency})
                 </div>
                 <div className="font-mono text-2xl font-bold text-white">
                   {formatMoney(totalPrice, regionCfg.currency)}
                 </div>
+                {unverifiedCount > 0 && (
+                  <div className="text-[10px] font-mono text-amber-300 mt-0.5">
+                    + {unverifiedCount} unverified slot{unverifiedCount === 1 ? "" : "s"} — verify via Store icon
+                  </div>
+                )}
               </div>
               <div className="text-right">
                 <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Est. Load</div>
@@ -800,35 +825,54 @@ function BuilderInner() {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        {prod.bestNewListing && (
+                        {prod.bestNewListing && prod.bestNewListing.priceLocal !== null && (
                           <button
                             type="button"
                             onClick={() => {
                               setBuildSlot(pickerSlot, prod, "NEW_ONLY", prod.bestNewListing!);
                               setPickerSlot(null);
-                              showToast(`Equipped ${prod.name} (New)`, "emerald");
+                              showToast(`Equipped ${prod.name} (Verified New)`, "emerald");
                             }}
                             className="rounded-lg border border-emerald-400/35 bg-emerald-500/12 px-2.5 py-1.5 text-right cursor-pointer hover:bg-emerald-500/20"
                           >
-                            <div className="text-[8px] font-mono uppercase text-emerald-300">New</div>
+                            <div className="text-[8px] font-mono uppercase text-emerald-300">Live New</div>
                             <div className="font-mono text-xs font-bold text-white">
                               {formatMoney(prod.bestNewListing.priceLocal, prod.bestNewListing.currency)}
                             </div>
                           </button>
                         )}
-                        {prod.bestUsedListing && (
+                        {prod.bestUsedListing && prod.bestUsedListing.priceLocal !== null && (
                           <button
                             type="button"
                             onClick={() => {
                               setBuildSlot(pickerSlot, prod, "USED_ONLY", prod.bestUsedListing!);
                               setPickerSlot(null);
-                              showToast(`Equipped ${prod.name} (Used)`, "amber");
+                              showToast(`Equipped ${prod.name} (Verified Used)`, "amber");
                             }}
                             className="rounded-lg border border-amber-400/35 bg-amber-500/12 px-2.5 py-1.5 text-right cursor-pointer hover:bg-amber-500/20"
                           >
-                            <div className="text-[8px] font-mono uppercase text-amber-300">Used</div>
+                            <div className="text-[8px] font-mono uppercase text-amber-300">Live Used</div>
                             <div className="font-mono text-xs font-bold text-amber-200">
                               {formatMoney(prod.bestUsedListing.priceLocal, prod.bestUsedListing.currency)}
+                            </div>
+                          </button>
+                        )}
+                        {!prod.bestNewListing && !prod.bestUsedListing && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const fallbackLink = prod.searchLinks[0];
+                              if (fallbackLink) {
+                                setBuildSlot(pickerSlot, prod, "BEST_VALUE", fallbackLink);
+                                setPickerSlot(null);
+                                showToast(`Equipped ${prod.name} (verify price in Store Compare)`, "cyan");
+                              }
+                            }}
+                            className="rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-3 py-1.5 text-right cursor-pointer hover:bg-cyan-500/20"
+                          >
+                            <div className="text-[8px] font-mono uppercase text-cyan-300">Select Spec</div>
+                            <div className="font-mono text-[11px] font-semibold text-white">
+                              {prod.refMsrpLocal ? `~${formatMoney(prod.refMsrpLocal, regionCfg.currency)} ref.` : "Verify live"}
                             </div>
                           </button>
                         )}

@@ -31,7 +31,7 @@ export function AIDrawer() {
             </span>
             <div>
               <h2 className="font-display text-base font-bold text-white">AI Tech Architect</h2>
-              <p className="text-[11px] text-slate-400">New vs. Used vs. Hybrid recommendations</p>
+              <p className="text-[11px] text-slate-400">Live store APIs · Workers AI · D1 chat memory</p>
             </div>
           </div>
           <div className="flex items-center gap-2">

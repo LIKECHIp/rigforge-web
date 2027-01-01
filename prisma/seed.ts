@@ -1,24 +1,7 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { CURATED_PRODUCTS } from "./catalog-seed-data";
-import { ALL_REGIONS_KEYS, buildStoreListingsForProduct } from "../src/lib/regions";
-
-function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${hash}`;
-}
-
-function generateShareCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let out = "RG-";
-  for (let i = 0; i < 6; i++) {
-    out += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return out;
-}
 
 const prisma = new PrismaClient();
 
@@ -64,9 +47,9 @@ function inferRamType(name: string, speed: unknown): string | null {
 }
 
 async function seedCuratedProducts() {
-  console.log(`Seeding ${CURATED_PRODUCTS.length} curated products across PC, Laptops, and Phones...`);
+  console.log(`Seeding ${CURATED_PRODUCTS.length} curated hardware spec sheets (ZERO synthetic store prices)...`);
   for (const item of CURATED_PRODUCTS) {
-    const product = await prisma.product.upsert({
+    await prisma.product.upsert({
       where: { slug: item.slug },
       update: {
         name: item.name,
@@ -128,23 +111,10 @@ async function seedCuratedProducts() {
         source: "curated",
       },
     });
-
-    // Rebuild store listings cleanly for IN, US, GB, EU, AE, GLOBAL
-    await prisma.storeListing.deleteMany({ where: { productId: product.id } });
-    const allListings = ALL_REGIONS_KEYS.flatMap((region) =>
-      buildStoreListingsForProduct({
-        productId: product.id,
-        productName: product.name,
-        domain: product.domain as "PC" | "LAPTOP" | "PHONE",
-        priceUsdNew: product.priceUsdNew,
-        priceUsdUsed: product.priceUsdUsed,
-        priceUsdRefurb: product.priceUsdRefurb,
-        region,
-      })
-    );
-    await prisma.storeListing.createMany({ data: allListings });
   }
-  console.log(`Curated products + multi-region store listings seeded.`);
+  // Remove any legacy synthetic StoreListing rows so fake prices never survive
+  await prisma.storeListing.deleteMany({});
+  console.log("Curated specs seeded; legacy synthetic store listings removed.");
 }
 
 async function seedDatasetIndex() {
@@ -162,9 +132,7 @@ async function seedDatasetIndex() {
 
   const files = fs.readdirSync(dataDir).filter((f) => f.endsWith(".json")).sort();
   console.log(`Importing real records from ${files.length} docyx/pc-part-dataset JSON files...`);
-  if (existingCount > 0) {
-    await prisma.datasetPart.deleteMany({});
-  }
+  if (existingCount > 0) await prisma.datasetPart.deleteMany({});
 
   let totalInserted = 0;
   for (const file of files) {
@@ -212,11 +180,9 @@ async function seedDatasetIndex() {
         };
       });
 
-    // SQLite safe batch size
     const chunkSize = 1000;
     for (let i = 0; i < rows.length; i += chunkSize) {
-      const chunk = rows.slice(i, i + chunkSize);
-      await prisma.datasetPart.createMany({ data: chunk });
+      await prisma.datasetPart.createMany({ data: rows.slice(i, i + chunkSize) });
     }
     totalInserted += rows.length;
     console.log(`  + ${file.padEnd(28)} ${String(rows.length).padStart(6)} records`);
@@ -224,108 +190,16 @@ async function seedDatasetIndex() {
   console.log(`Total DatasetPart indexed: ${totalInserted.toLocaleString()} real PC parts!`);
 }
 
-async function seedDemoAccountAndSamples() {
-  const demoEmail = "demo@rigforge.gg";
-  const existing = await prisma.user.findUnique({ where: { email: demoEmail } });
-  const demoUser =
-    existing ??
-    (await prisma.user.create({
-      data: {
-        email: demoEmail,
-        name: "Arjun Mehta (Demo)",
-        passwordHash: hashPassword("rigforge2027"),
-        region: "IN",
-        role: "USER",
-      },
-    }));
-
-  const buildCount = await prisma.savedBuild.count({ where: { userId: demoUser.id } });
-  if (buildCount === 0) {
-    const rtx3060 = await prisma.product.findUnique({ where: { slug: "nvidia-rtx-3060-12gb" } });
-    const r55600 = await prisma.product.findUnique({ where: { slug: "amd-ryzen-5-5600" } });
-    const b550 = await prisma.product.findUnique({ where: { slug: "msi-b550m-pro-vdh-wifi" } });
-    const ram = await prisma.product.findUnique({ where: { slug: "corsair-vengeance-lpx-16gb-ddr4-3200" } });
-    const ssd = await prisma.product.findUnique({ where: { slug: "wd-blue-sn580-1tb-nvme" } });
-    const psu = await prisma.product.findUnique({ where: { slug: "corsair-cx650-650w-bronze" } });
-    const pcCase = await prisma.product.findUnique({ where: { slug: "montech-air-903-max" } });
-
-    const sampleItems = [
-      r55600 && { slot: "cpu", productId: r55600.id, name: r55600.name, condition: "USED", storeName: "TechEnclave Classifieds", priceLocal: 7100 },
-      b550 && { slot: "motherboard", productId: b550.id, name: b550.name, condition: "NEW", storeName: "Vedant Computers", priceLocal: 9900 },
-      rtx3060 && { slot: "gpu", productId: rtx3060.id, name: rtx3060.name, condition: "USED", storeName: "GameLoot", priceLocal: 18200 },
-      ram && { slot: "ram", productId: ram.id, name: ram.name, condition: "NEW", storeName: "MDComputers", priceLocal: 3500 },
-      ssd && { slot: "storage", productId: ssd.id, name: ssd.name, condition: "NEW", storeName: "Amazon.in", priceLocal: 5650 },
-      psu && { slot: "psu", productId: psu.id, name: psu.name, condition: "NEW", storeName: "MDComputers", priceLocal: 5900 },
-      pcCase && { slot: "case", productId: pcCase.id, name: pcCase.name, condition: "NEW", storeName: "EliteHubs", priceLocal: 6950 },
-    ].filter(Boolean);
-
-    await prisma.savedBuild.create({
-      data: {
-        userId: demoUser.id,
-        shareCode: generateShareCode(),
-        name: "₹57K Hybrid 1080p + Local AI Rig",
-        domain: "PC",
-        region: "IN",
-        mode: "hybrid",
-        itemsJson: JSON.stringify(sampleItems),
-        totalPriceLocal: 57200,
-        currency: "INR",
-        estimatedWattage: 325,
-        compatibilityJson: JSON.stringify({ status: "compatible", issues: [] }),
-        notes: "New PSU + SSD + RAM paired with verified pre-owned RTX 3060 12GB for OBS & Ollama.",
-      },
-    });
-  }
-
-  const alertCount = await prisma.priceAlert.count({ where: { userId: demoUser.id } });
-  if (alertCount === 0) {
-    const rtx5070 = await prisma.product.findUnique({ where: { slug: "nvidia-rtx-5070-12gb" } });
-    const pixel = await prisma.product.findUnique({ where: { slug: "google-pixel-9-pro-256" } });
-    await prisma.priceAlert.createMany({
-      data: [
-        {
-          userId: demoUser.id,
-          productId: rtx5070?.id ?? null,
-          productName: "NVIDIA GeForce RTX 5070 12GB",
-          domain: "PC",
-          region: "IN",
-          currency: "INR",
-          targetPrice: 48000,
-          currentPrice: 52500,
-          condition: "ANY",
-          email: demoEmail,
-          status: "ACTIVE",
-        },
-        {
-          userId: demoUser.id,
-          productId: pixel?.id ?? null,
-          productName: "Google Pixel 9 Pro (16GB / 256GB)",
-          domain: "PHONE",
-          region: "IN",
-          currency: "INR",
-          targetPrice: 68000,
-          currentPrice: 72500,
-          condition: "REFURBISHED",
-          email: demoEmail,
-          status: "ACTIVE",
-        },
-      ],
-    });
-  }
-}
-
 async function main() {
   const start = Date.now();
   await seedCuratedProducts();
   await seedDatasetIndex();
-  await seedDemoAccountAndSamples();
-  const [prodCount, dsCount, listCount] = await Promise.all([
+  const [prodCount, dsCount] = await Promise.all([
     prisma.product.count(),
     prisma.datasetPart.count(),
-    prisma.storeListing.count(),
   ]);
   console.log(
-    `Done in ${((Date.now() - start) / 1000).toFixed(1)}s — Products: ${prodCount}, DatasetParts: ${dsCount.toLocaleString()}, StoreListings: ${listCount.toLocaleString()}`
+    `Done in ${((Date.now() - start) / 1000).toFixed(1)}s — Curated specs: ${prodCount}, DatasetParts: ${dsCount.toLocaleString()} (Persistent user data & live quotes live in Cloudflare D1)`
   );
 }
 

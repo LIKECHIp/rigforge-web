@@ -66,10 +66,11 @@ export default function CheckoutPlannerPage() {
   const groups = useMemo<StoreGroup[]>(() => {
     const map = new Map<string, StoreGroup>();
     for (const item of cart) {
+      const lineTotal = item.verified && item.unitPrice !== null ? item.unitPrice * item.quantity : 0;
       const existing = map.get(item.storeKey);
       if (existing) {
         existing.items.push(item);
-        existing.subtotal += item.unitPrice * item.quantity;
+        existing.subtotal += lineTotal;
         existing.shipping = Math.max(existing.shipping, item.shippingCost);
         existing.minDays = Math.min(existing.minDays, item.deliveryDaysMin);
         existing.maxDays = Math.max(existing.maxDays, item.deliveryDaysMax);
@@ -80,7 +81,7 @@ export default function CheckoutPlannerPage() {
           storeType: item.storeType,
           currency: item.currency,
           items: [item],
-          subtotal: item.unitPrice * item.quantity,
+          subtotal: lineTotal,
           shipping: item.shippingCost,
           minDays: item.deliveryDaysMin,
           maxDays: item.deliveryDaysMax,
@@ -91,6 +92,8 @@ export default function CheckoutPlannerPage() {
     }
     return Array.from(map.values()).sort((a, b) => a.maxDays - b.maxDays);
   }, [cart]);
+
+  const unverifiedItemsCount = cart.filter((it) => !it.verified || it.unitPrice === null).length;
 
   const regionCfg = getRegionConfig(region);
   const currency = cart[0]?.currency ?? regionCfg.currency;
@@ -115,7 +118,8 @@ export default function CheckoutPlannerPage() {
       for (const it of g.items) {
         const st = checklist[it.id];
         const mark = st?.delivered ? "[Delivered]" : st?.shipped ? "[Shipped]" : st?.ordered ? "[Ordered]" : "[Pending]";
-        lines.push(`- ${mark} ${it.name} (${it.condition}) x${it.quantity} — ${formatMoney(it.unitPrice * it.quantity, it.currency)} · ${it.url}`);
+        const priceStr = it.verified && it.unitPrice !== null ? formatMoney(it.unitPrice * it.quantity, it.currency) : "Verify live on store";
+        lines.push(`- ${mark} ${it.name} (${it.condition}) x${it.quantity} — ${priceStr} · ${it.url}`);
       }
       lines.push("");
     }
@@ -312,8 +316,10 @@ export default function CheckoutPlannerPage() {
                             ))}
                           </div>
 
-                          <span className="font-mono text-sm font-bold text-white min-w-[78px] text-right">
-                            {formatMoney(it.unitPrice * it.quantity, it.currency)}
+                          <span className={`font-mono text-sm font-bold min-w-[84px] text-right ${it.verified && it.unitPrice !== null ? "text-white" : "text-amber-300"}`}>
+                            {it.verified && it.unitPrice !== null
+                              ? formatMoney(it.unitPrice * it.quantity, it.currency)
+                              : "Verify live"}
                           </span>
 
                           <a
@@ -364,9 +370,14 @@ export default function CheckoutPlannerPage() {
                   <span className="font-mono text-white">{grandShipping === 0 ? "Free" : formatMoney(grandShipping, currency)}</span>
                 </div>
                 <div className="flex justify-between text-base font-bold text-white pt-2 border-t border-white/[0.08]">
-                  <span>Total Budget</span>
+                  <span>Verified Total</span>
                   <span className="font-mono text-cyan-300">{formatMoney(grandTotal, currency)}</span>
                 </div>
+                {unverifiedItemsCount > 0 && (
+                  <div className="text-[10px] font-mono text-amber-300 pt-1">
+                    {unverifiedItemsCount} item{unverifiedItemsCount === 1 ? "" : "s"} unverified — open retailer links to confirm live pricing.
+                  </div>
+                )}
               </div>
 
               {/* Procurement Progress */}

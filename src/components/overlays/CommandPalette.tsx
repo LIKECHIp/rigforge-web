@@ -168,14 +168,18 @@ export function CommandPalette() {
 
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="font-mono text-xs font-semibold text-white">
-                        {best ? formatMoney(best.priceLocal, best.currency) : "—"}
+                        {best?.verified && best.priceLocal !== null
+                          ? formatMoney(best.priceLocal, best.currency)
+                          : p.refMsrpLocal
+                            ? `~${formatMoney(p.refMsrpLocal, p.refCurrency ?? regionCfg.currency)} ref.`
+                            : "Verify"}
                       </span>
                       <button
                         type="button"
-                        onClick={() => addToCart(p, best ?? undefined)}
+                        onClick={() => (best ? addToCart(p, best) : setCompareProduct(p))}
                         className="rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/22 cursor-pointer"
                       >
-                        + Cart
+                        {best?.verified ? "+ Cart" : "Check"}
                       </button>
                       <button
                         type="button"
